@@ -1,0 +1,513 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Lock,
+  LogOut,
+  Package,
+  ClipboardList,
+  Search,
+  CheckCircle2,
+  Clock,
+  Truck,
+  Phone,
+  Mail,
+  MapPin,
+} from "lucide-react";
+import { useStore } from "@/context/StoreContext";
+import { BrandName, OrderStatus, StockStatus } from "@/types/catalog";
+
+const ADMIN_AUTH_KEY = "rk_shoes_admin_authed_v1";
+
+const STOCK_OPTIONS: { value: StockStatus; label: string }[] = [
+  { value: "AVAILABLE", label: "Available" },
+  { value: "LOW_STOCK", label: "Low Stock" },
+  { value: "OUT_OF_STOCK", label: "Out of Stock" },
+];
+
+const ORDER_STATUS_STYLES: Record<
+  OrderStatus,
+  { label: string; classes: string; icon: React.ElementType }
+> = {
+  PENDING: {
+    label: "Pending",
+    classes: "bg-amber-50 text-amber-700 border-amber-200",
+    icon: Clock,
+  },
+  PACKED: {
+    label: "Packed",
+    classes: "bg-blue-50 text-blue-700 border-blue-200",
+    icon: CheckCircle2,
+  },
+  DISPATCHED: {
+    label: "Dispatched",
+    classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    icon: Truck,
+  },
+};
+
+export default function AdminPage() {
+  const { products, orders, updateProductStatus, updateOrderStatus } =
+    useStore();
+
+  const [isAuthed, setIsAuthed] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+
+  const [activeTab, setActiveTab] = useState<"stock" | "orders">("stock");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [brandFilter, setBrandFilter] = useState<"All" | BrandName>("All");
+
+  useEffect(() => {
+    try {
+      const authed = sessionStorage.getItem(ADMIN_AUTH_KEY) === "true";
+      setIsAuthed(authed);
+    } catch {
+      // Ignore
+    } finally {
+      setCheckingAuth(false);
+    }
+  }, []);
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      username.trim().toLowerCase() === "admin@rkfootwear.in" &&
+      password === "admin123"
+    ) {
+      setIsAuthed(true);
+      setLoginError("");
+      try {
+        sessionStorage.setItem(ADMIN_AUTH_KEY, "true");
+      } catch {
+        // Ignore
+      }
+    } else {
+      setLoginError("Invalid credentials. Use the demo credentials below.");
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthed(false);
+    setUsername("");
+    setPassword("");
+    try {
+      sessionStorage.removeItem(ADMIN_AUTH_KEY);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (brandFilter !== "All" && p.brand !== brandFilter) return false;
+      if (
+        q &&
+        !p.name.toLowerCase().includes(q) &&
+        !p.sku.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [products, brandFilter, searchQuery]);
+
+  const counts = useMemo(() => {
+    return {
+      available: products.filter((p) => p.status === "AVAILABLE").length,
+      low: products.filter((p) => p.status === "LOW_STOCK").length,
+      out: products.filter((p) => p.status === "OUT_OF_STOCK").length,
+      pendingOrders: orders.filter((o) => o.status === "PENDING").length,
+    };
+  }, [products, orders]);
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center text-sm text-zinc-500">
+        Loading admin portal...
+      </div>
+    );
+  }
+
+  if (!isAuthed) {
+    return (
+      <div className="min-h-[75vh] bg-zinc-50 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-zinc-200 shadow-lg p-6 sm:p-8 space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-xl bg-brand-red-light text-brand-red flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-brand-ink">
+              Admin Portal Login
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-500">
+              Manage live stock availability and view partner carton orders.
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-brand-ink mb-1.5">
+                Admin Email
+              </label>
+              <input
+                type="email"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin@rkfootwear.in"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-brand-ink mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+              />
+            </div>
+
+            {loginError && (
+              <p className="text-xs font-semibold text-brand-red bg-brand-red-light px-3 py-2 rounded-lg">
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white font-bold text-sm shadow-sm transition-colors"
+            >
+              Sign In to Admin Desk
+            </button>
+          </form>
+
+          <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-600 space-y-1">
+            <p className="font-bold text-brand-ink">POC Demo Credentials:</p>
+            <p>
+              Email: <code className="font-semibold">admin@rkfootwear.in</code>
+            </p>
+            <p>
+              Password: <code className="font-semibold">admin123</code>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-zinc-50 min-h-[80vh] py-6 sm:py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Admin Top Header */}
+        <div className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-brand-red">
+              Internal Godown Control
+            </span>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-brand-ink">
+              Admin Stock &amp; Orders Desk
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-100"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
+          </div>
+        </div>
+
+        {/* Summary Metrics */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="bg-white p-4 rounded-xl border border-zinc-200">
+            <p className="text-xs font-semibold text-zinc-500">Available SKUs</p>
+            <p className="text-2xl font-extrabold text-emerald-600 mt-1">
+              {counts.available}
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-zinc-200">
+            <p className="text-xs font-semibold text-zinc-500">Low Stock</p>
+            <p className="text-2xl font-extrabold text-amber-600 mt-1">
+              {counts.low}
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-zinc-200">
+            <p className="text-xs font-semibold text-zinc-500">
+              Out of Stock
+            </p>
+            <p className="text-2xl font-extrabold text-zinc-500 mt-1">
+              {counts.out}
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-zinc-200">
+            <p className="text-xs font-semibold text-zinc-500">
+              Pending Orders
+            </p>
+            <p className="text-2xl font-extrabold text-brand-red mt-1">
+              {counts.pendingOrders}
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-2 border-b border-zinc-200">
+          <button
+            type="button"
+            onClick={() => setActiveTab("stock")}
+            className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
+              activeTab === "stock"
+                ? "border-brand-red text-brand-red"
+                : "border-transparent text-zinc-600 hover:text-brand-ink"
+            }`}
+          >
+            <Package className="w-4 h-4" />
+            Stock Availability ({products.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("orders")}
+            className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors ${
+              activeTab === "orders"
+                ? "border-brand-red text-brand-red"
+                : "border-transparent text-zinc-600 hover:text-brand-ink"
+            }`}
+          >
+            <ClipboardList className="w-4 h-4" />
+            Customer Orders ({orders.length})
+          </button>
+        </div>
+
+        {/* Tab 1: Stock Availability */}
+        {activeTab === "stock" && (
+          <div className="space-y-4">
+            {/* Search & Brand Filter */}
+            <div className="bg-white p-4 rounded-2xl border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter by SKU or model..."
+                  className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["All", "Walkaroo", "VKC", "Paragon"] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => setBrandFilter(b)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      brandFilter === b
+                        ? "bg-brand-red text-white"
+                        : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Responsive Product Status List */}
+            <div className="space-y-3">
+              {filteredProducts.map((product) => (
+                <div
+                  key={product.id}
+                  className="bg-white p-4 rounded-2xl border border-zinc-200 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="w-14 h-14 rounded-xl object-contain bg-zinc-50 border border-zinc-100 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-red text-white">
+                          {product.brand}
+                        </span>
+                        <span className="text-xs font-bold text-zinc-500">
+                          {product.sku}
+                        </span>
+                        <span className="text-xs text-zinc-400">
+                          • {product.packSize} pairs/ctn
+                        </span>
+                      </div>
+                      <h3 className="font-bold text-sm text-brand-ink truncate mt-1">
+                        {product.name}
+                      </h3>
+                    </div>
+                  </div>
+
+                  {/* 3-State Status Switcher */}
+                  <div className="grid grid-cols-3 gap-1.5 p-1 bg-zinc-100 rounded-xl shrink-0 w-full md:w-auto">
+                    {STOCK_OPTIONS.map((opt) => {
+                      const active = product.status === opt.value;
+                      let activeClass = "bg-brand-ink text-white";
+                      if (active && opt.value === "AVAILABLE") {
+                        activeClass = "bg-emerald-600 text-white";
+                      } else if (active && opt.value === "LOW_STOCK") {
+                        activeClass = "bg-amber-500 text-white";
+                      } else if (active && opt.value === "OUT_OF_STOCK") {
+                        activeClass = "bg-zinc-700 text-white";
+                      }
+
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            updateProductStatus(product.id, opt.value)
+                          }
+                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors ${
+                            active
+                              ? `${activeClass} shadow-sm`
+                              : "text-zinc-600 hover:bg-white"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Customer Orders */}
+        {activeTab === "orders" && (
+          <div className="space-y-4">
+            {orders.length === 0 ? (
+              <div className="bg-white p-12 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">
+                No customer orders placed yet.
+              </div>
+            ) : (
+              orders.map((order) => {
+                const statusInfo = ORDER_STATUS_STYLES[order.status];
+                const StatusIcon = statusInfo.icon;
+
+                return (
+                  <div
+                    key={order.id}
+                    className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-6 space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
+                      <div>
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <span className="font-extrabold text-base text-brand-ink">
+                            #{order.id}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusInfo.classes}`}
+                          >
+                            <StatusIcon className="w-3.5 h-3.5" />
+                            {statusInfo.label}
+                          </span>
+                        </div>
+                        <p className="text-sm font-bold text-brand-ink mt-1">
+                          {order.shopName}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 mt-1">
+                          <span className="inline-flex items-center gap-1">
+                            <Mail className="w-3.5 h-3.5 text-brand-red" />
+                            {order.email}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="w-3.5 h-3.5 text-brand-red" />
+                            {order.phone}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-brand-red" />
+                            {order.city}
+                          </span>
+                          <span>
+                            {new Date(order.createdAt).toLocaleString("en-IN", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Order Status Update */}
+                      <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-100 rounded-xl w-full sm:w-auto shrink-0">
+                        {(["PENDING", "PACKED", "DISPATCHED"] as const).map(
+                          (st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => updateOrderStatus(order.id, st)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                                order.status === st
+                                  ? "bg-brand-ink text-white shadow-sm"
+                                  : "text-zinc-600 hover:bg-white"
+                              }`}
+                            >
+                              {st.charAt(0) + st.slice(1).toLowerCase()}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Items List */}
+                    <div className="space-y-2">
+                      {order.items.map((item, idx) => (
+                        <div
+                          key={`${order.id}-${item.sku}-${idx}`}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-zinc-50 px-3 py-2.5 rounded-xl"
+                        >
+                          <div>
+                            <span className="font-bold text-brand-red">
+                              {item.sku}
+                            </span>{" "}
+                            <span className="font-semibold text-brand-ink">
+                              — {item.name}
+                            </span>{" "}
+                            <span className="text-zinc-500">
+                              ({item.selectedColor})
+                            </span>
+                          </div>
+                          <div className="font-bold text-brand-ink shrink-0">
+                            {item.cartons} carton{item.cartons > 1 ? "s" : ""} (
+                            {item.totalPairs} pairs)
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 text-xs sm:text-sm font-bold text-brand-ink">
+                      <span>Order Total</span>
+                      <span>
+                        {order.totalCartons} Cartons ({order.totalPairs} Pairs)
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
