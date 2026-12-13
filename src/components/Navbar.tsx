@@ -16,6 +16,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const { totalCartons, totalPairs, setIsCartOpen } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isAdminRoute = pathname?.startsWith("/admin");
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur border-b border-zinc-200">
@@ -81,22 +82,24 @@ export default function Navbar() {
 
         {/* Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsCartOpen(true)}
-            className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg bg-brand-red hover:bg-brand-red-dark text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors"
-          >
-            <ShoppingBag className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Order Cart</span>
-            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-brand-red text-xs font-bold">
-              {totalCartons}
-            </span>
-            {totalPairs > 0 && (
-              <span className="hidden lg:inline text-xs text-red-100 font-medium">
-                ({totalPairs} pairs)
+          {!isAdminRoute && (
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg bg-brand-red hover:bg-brand-red-dark text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors"
+            >
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Order Cart</span>
+              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-brand-red text-xs font-bold">
+                {totalCartons}
               </span>
-            )}
-          </button>
+              {totalPairs > 0 && (
+                <span className="hidden lg:inline text-xs text-red-100 font-medium">
+                  ({totalPairs} pairs)
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"

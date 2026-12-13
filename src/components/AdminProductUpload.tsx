@@ -79,13 +79,9 @@ export default function AdminProductUpload() {
   const [colorsInput, setColorsInput] = useState("Black / Red");
   const [status, setStatus] = useState<StockStatus>("AVAILABLE");
   const [description, setDescription] = useState("");
-  const [imageUrlsInput, setImageUrlsInput] = useState("");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
   // Bulk Upload State
-  const [localImageMap, setLocalImageMap] = useState<Record<string, string>>(
-    {}
-  );
   const [parsedPreview, setParsedPreview] = useState<Omit<Product, "id">[]>(
     []
   );
@@ -106,12 +102,7 @@ export default function AdminProductUpload() {
     setErrorMsg("");
     setSuccessMsg("");
 
-    const urlList = imageUrlsInput
-      .split(/[\n,|]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const combinedImages = [...uploadedImages, ...urlList];
+    const combinedImages = [...uploadedImages];
     if (combinedImages.length === 0) {
       combinedImages.push("/images/prod-sandal.jpg");
     }
@@ -142,21 +133,7 @@ export default function AdminProductUpload() {
     setSku("");
     setName("");
     setDescription("");
-    setImageUrlsInput("");
     setUploadedImages([]);
-  };
-
-  const handleBulkLocalImages = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    const nextMap: Record<string, string> = { ...localImageMap };
-    for (const f of files) {
-      nextMap[f.name.toLowerCase()] = await readFileAsDataURL(f);
-    }
-    setLocalImageMap(nextMap);
-    e.target.value = "";
   };
 
   const handleExcelOrCsvFile = async (
@@ -185,15 +162,12 @@ export default function AdminProductUpload() {
       const mapped: Omit<Product, "id">[] = rows
         .filter((r) => r.sku || r.SKU || r.name || r.Name)
         .map((r, idx) => {
-          const rawImages = String(r.images || r.Images || r.image || "")
+          const resolvedImages = String(
+            r.images || r.Images || r.image || ""
+          )
             .split(/[|,]/)
             .map((s) => s.trim())
             .filter(Boolean);
-
-          const resolvedImages = rawImages.map((imgRef) => {
-            const key = imgRef.toLowerCase();
-            return localImageMap[key] || imgRef;
-          });
 
           if (resolvedImages.length === 0) {
             resolvedImages.push("/images/prod-sandal.jpg");
@@ -473,14 +447,6 @@ export default function AdminProductUpload() {
                 ))}
               </div>
             )}
-
-            <input
-              type="text"
-              value={imageUrlsInput}
-              onChange={(e) => setImageUrlsInput(e.target.value)}
-              placeholder="Or paste image URLs separated by | or comma (e.g. /images/prod-sandal.jpg|/images/prod-clog.jpg)"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-zinc-200 bg-white focus:outline-none focus:border-brand-red"
-            />
           </div>
 
           <div>
@@ -529,43 +495,24 @@ export default function AdminProductUpload() {
             </a>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Optional Local Images */}
-            <label className="p-4 rounded-xl border border-dashed border-zinc-300 hover:border-brand-red bg-white cursor-pointer flex flex-col items-center justify-center text-center gap-2">
-              <ImagePlus className="w-6 h-6 text-zinc-400" />
-              <span className="text-xs font-bold text-brand-ink">
-                Optional: Attach Local Image Files
-              </span>
-              <span className="text-[11px] text-zinc-500">
-                If your Excel uses filenames (e.g. shoe1.jpg), select them here
-                first ({Object.keys(localImageMap).length} attached)
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleBulkLocalImages}
-                className="hidden"
-              />
-            </label>
-
-            {/* Upload Sheet */}
-            <label className="p-4 rounded-xl border-2 border-dashed border-red-200 hover:border-brand-red bg-brand-red-light/30 cursor-pointer flex flex-col items-center justify-center text-center gap-2">
-              <Upload className="w-6 h-6 text-brand-red" />
-              <span className="text-xs font-bold text-brand-ink">
-                Step 2: Upload Excel (.xlsx / .xls) or CSV
-              </span>
-              <span className="text-[11px] text-zinc-500">
-                {fileName ? `Loaded: ${fileName}` : "Click to choose file"}
-              </span>
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                onChange={handleExcelOrCsvFile}
-                className="hidden"
-              />
-            </label>
-          </div>
+          {/* Upload Sheet */}
+          <label className="p-6 rounded-xl border-2 border-dashed border-red-200 hover:border-brand-red bg-brand-red-light/30 cursor-pointer flex flex-col items-center justify-center text-center gap-2">
+            <Upload className="w-6 h-6 text-brand-red" />
+            <span className="text-xs font-bold text-brand-ink">
+              Step 2: Upload Excel (.xlsx / .xls) or CSV
+            </span>
+            <span className="text-[11px] text-zinc-500">
+              {fileName
+                ? `Loaded: ${fileName}`
+                : "Click to choose your Excel or CSV file (with images column)"}
+            </span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleExcelOrCsvFile}
+              className="hidden"
+            />
+          </label>
 
           {/* Preview & Confirm */}
           {parsedPreview.length > 0 && (
