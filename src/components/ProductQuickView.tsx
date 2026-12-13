@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, Plus, Minus, ShoppingBag, Check } from "lucide-react";
 import { Product } from "@/types/catalog";
 import { useStore } from "@/context/StoreContext";
+import ProductImageCarousel from "./ProductImageCarousel";
 
 interface ProductQuickViewProps {
   product: Product | null;
@@ -49,11 +50,13 @@ export default function ProductQuickView({
 
         {/* Image */}
         <div className="bg-zinc-50 p-6 sm:p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-zinc-100">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="w-full max-w-[200px] sm:max-w-[260px] aspect-square object-contain"
-          />
+          <div className="w-full max-w-[220px] sm:max-w-[260px] aspect-square group">
+            <ProductImageCarousel
+              images={product.images}
+              alt={product.name}
+              isMuted={isOut}
+            />
+          </div>
         </div>
 
         {/* Details */}

@@ -23,6 +23,8 @@ interface StoreContextValue {
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   updateProductStatus: (productId: string, status: StockStatus) => void;
+  addProduct: (product: Omit<Product, "id">) => Product;
+  bulkAddProducts: (newProducts: Omit<Product, "id">[]) => number;
   addToCart: (product: Product, selectedColor?: string, cartons?: number) => void;
   updateCartons: (productId: string, selectedColor: string, cartons: number) => void;
   removeFromCart: (productId: string, selectedColor: string) => void;
@@ -41,9 +43,9 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
-const CART_STORAGE_KEY = "rk_shoes_poc_cart_v2";
-const STATUS_STORAGE_KEY = "rk_shoes_poc_statuses_v2";
-const ORDERS_STORAGE_KEY = "rk_shoes_poc_orders_v2";
+const CART_STORAGE_KEY = "rk_shoes_poc_cart_v3";
+const PRODUCTS_STORAGE_KEY = "rk_shoes_poc_products_v3";
+const ORDERS_STORAGE_KEY = "rk_shoes_poc_orders_v3";
 
 const SAMPLE_ORDERS: Order[] = [
   {
@@ -115,14 +117,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setCart(JSON.parse(savedCart));
       }
 
-      const savedStatuses = localStorage.getItem(STATUS_STORAGE_KEY);
-      if (savedStatuses) {
-        const statusMap: Record<string, StockStatus> = JSON.parse(savedStatuses);
-        setProducts((prev) =>
-          prev.map((p) =>
-            statusMap[p.id] ? { ...p, status: statusMap[p.id] } : p
-          )
-        );
+      const savedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+      if (savedProducts) {
+        const parsed: Product[] = JSON.parse(savedProducts);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setProducts(parsed);
+        }
       }
 
       const savedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
@@ -148,6 +148,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
+      localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+    } catch {
+      // Ignore (e.g. if many large base64 images exceed quota)
+    }
+  }, [products, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
       localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
     } catch {
       // Ignore
@@ -155,21 +164,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [orders, hydrated]);
 
   const updateProductStatus = (productId: string, status: StockStatus) => {
-    setProducts((prev) => {
-      const updated = prev.map((p) =>
-        p.id === productId ? { ...p, status } : p
-      );
-      try {
-        const statusMap: Record<string, StockStatus> = {};
-        updated.forEach((p) => {
-          statusMap[p.id] = p.status;
-        });
-        localStorage.setItem(STATUS_STORAGE_KEY, JSON.stringify(statusMap));
-      } catch {
-        // Ignore
-      }
-      return updated;
-    });
+    setProducts((prev) =>
+      prev.map((p) => (p.id === productId ? { ...p, status } : p))
+    );
+  };
+
+  const addProduct = (productData: Omit<Product, "id">): Product => {
+    const newProduct: Product = {
+      ...productData,
+      id: `sku-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setProducts((prev) => [newProduct, ...prev]);
+    return newProduct;
+  };
+
+  const bulkAddProducts = (newProducts: Omit<Product, "id">[]): number => {
+    const stamped: Product[] = newProducts.map((p, idx) => ({
+      ...p,
+      id: `bulk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+    }));
+    setProducts((prev) => [...stamped, ...prev]);
+    return stamped.length;
   };
 
   const addToCart = (
@@ -293,6 +308,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         isCartOpen,
         setIsCartOpen,
         updateProductStatus,
+        addProduct,
+        bulkAddProducts,
         addToCart,
         updateCartons,
         removeFromCart,

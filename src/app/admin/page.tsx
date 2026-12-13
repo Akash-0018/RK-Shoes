@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { BrandName, OrderStatus, StockStatus } from "@/types/catalog";
+import AdminProductUpload from "@/components/AdminProductUpload";
 
 const ADMIN_AUTH_KEY = "rk_shoes_admin_authed_v1";
 
@@ -291,9 +292,11 @@ export default function AdminPage() {
           </button>
         </div>
 
-        {/* Tab 1: Stock Availability */}
+        {/* Tab 1: Stock Availability & Product Upload */}
         {activeTab === "stock" && (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            <AdminProductUpload />
+
             {/* Search & Brand Filter */}
             <div className="bg-white p-4 rounded-2xl border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative w-full sm:w-72">
@@ -334,7 +337,7 @@ export default function AdminPage() {
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
-                      src={product.image}
+                      src={product.images[0] || "/images/prod-sandal.jpg"}
                       alt={product.name}
                       className="w-14 h-14 rounded-xl object-contain bg-zinc-50 border border-zinc-100 shrink-0"
                     />

@@ -15,13 +15,13 @@ export interface Product {
   name: string;
   brand: BrandName;
   category: CategoryName;
-  mrp: number;
-  wholesalePrice: number;
+  mrp?: number;
+  wholesalePrice?: number;
   packSize: number; // pairs per carton/set
   sizeRange: string;
   colors: string[];
   status: StockStatus;
-  image: string;
+  images: string[];
   isNewArrival?: boolean;
   isBestSeller?: boolean;
   description: string;

@@ -138,7 +138,7 @@ export default function CartDrawer() {
                       className="p-3.5 rounded-xl border border-zinc-200 bg-white flex gap-3"
                     >
                       <img
-                        src={item.product.image}
+                        src={item.product.images[0] || "/images/prod-sandal.jpg"}
                         alt={item.product.name}
                         className="w-16 h-16 rounded-lg object-contain bg-zinc-50 border border-zinc-100 shrink-0"
                       />

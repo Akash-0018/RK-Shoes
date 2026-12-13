@@ -16,6 +16,7 @@ import {
   StockStatus,
 } from "@/types/catalog";
 import ProductQuickView from "./ProductQuickView";
+import ProductImageCarousel from "./ProductImageCarousel";
 
 const BRANDS: ("All" | BrandName)[] = ["All", "Walkaroo", "VKC", "Paragon"];
 
@@ -204,15 +205,11 @@ export default function CatalogSection({
                 <div className="flex flex-row sm:flex-col flex-1 min-w-0">
                   {/* Image Area */}
                   <div className="relative bg-white p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden">
-                    <img
-                      src={product.image}
+                    <ProductImageCarousel
+                      images={product.images}
                       alt={product.name}
-                      onClick={() => setQuickViewProduct(product)}
-                      className={`w-full h-full object-contain cursor-pointer transition-transform duration-300 ${
-                        isOut
-                          ? "opacity-55 grayscale-[35%]"
-                          : "group-hover:scale-105"
-                      }`}
+                      isMuted={isOut}
+                      onImageClick={() => setQuickViewProduct(product)}
                     />
 
                     {/* Desktop Top Left Badges */}
