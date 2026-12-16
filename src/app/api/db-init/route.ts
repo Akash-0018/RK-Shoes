@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSql } from "@/lib/db";
 import { INITIAL_PRODUCTS } from "@/data/catalog";
 
+export const dynamic = "force-dynamic";
+
 const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY,
@@ -104,13 +106,20 @@ export async function GET(req: NextRequest) {
       LIMIT 5
     `;
 
-    return NextResponse.json({
-      ok: true,
-      message: "Neon PostgreSQL schema created and seeded.",
-      tables: tables.map((t) => t.table_name),
-      totalProducts: count,
-      sampleProducts,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        message: "Neon PostgreSQL schema created and seeded.",
+        tables: tables.map((t) => t.table_name),
+        totalProducts: count,
+        sampleProducts,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown DB error";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
