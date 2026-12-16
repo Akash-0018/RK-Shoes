@@ -90,10 +90,26 @@ export async function GET(req: NextRequest) {
 
     const [{ count }] = await sql`SELECT COUNT(*)::int AS count FROM products`;
 
+    const tables = await sql`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+      ORDER BY table_name
+    `;
+
+    const sampleProducts = await sql`
+      SELECT id, sku, name, brand, category, pack_size, status, images
+      FROM products
+      ORDER BY id
+      LIMIT 5
+    `;
+
     return NextResponse.json({
       ok: true,
       message: "Neon PostgreSQL schema created and seeded.",
+      tables: tables.map((t) => t.table_name),
       totalProducts: count,
+      sampleProducts,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown DB error";
