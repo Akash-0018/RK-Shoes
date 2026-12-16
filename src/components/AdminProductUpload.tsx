@@ -11,8 +11,10 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import {
   BrandName,
   CategoryName,
@@ -80,6 +82,7 @@ export default function AdminProductUpload() {
   const [status, setStatus] = useState<StockStatus>("AVAILABLE");
   const [description, setDescription] = useState("");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
 
   // Bulk Upload State
   const [parsedPreview, setParsedPreview] = useState<Omit<Product, "id">[]>(
@@ -92,9 +95,22 @@ export default function AdminProductUpload() {
   ) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    const dataUrls = await Promise.all(files.map(readFileAsDataURL));
-    setUploadedImages((prev) => [...prev, ...dataUrls]);
-    e.target.value = "";
+
+    setErrorMsg("");
+    setIsUploadingImages(true);
+    try {
+      const urls = await Promise.all(files.map(uploadImageToCloudinary));
+      setUploadedImages((prev) => [...prev, ...urls]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Image upload to Cloudinary failed."
+      );
+    } finally {
+      setIsUploadingImages(false);
+      e.target.value = "";
+    }
   };
 
   const handleSingleSubmit = (e: React.FormEvent) => {
@@ -406,13 +422,29 @@ export default function AdminProductUpload() {
               <span className="text-xs font-bold text-brand-ink">
                 Product Images (Multiple Supported)
               </span>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 hover:border-brand-red text-xs font-bold text-brand-ink cursor-pointer w-fit">
-                <ImagePlus className="w-3.5 h-3.5 text-brand-red" />
-                Upload Photos
+              <label
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 hover:border-brand-red text-xs font-bold text-brand-ink w-fit ${
+                  isUploadingImages
+                    ? "opacity-60 cursor-wait"
+                    : "cursor-pointer"
+                }`}
+              >
+                {isUploadingImages ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 text-brand-red animate-spin" />
+                    Uploading to Cloudinary...
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus className="w-3.5 h-3.5 text-brand-red" />
+                    Upload Photos
+                  </>
+                )}
                 <input
                   type="file"
                   accept="image/*"
                   multiple
+                  disabled={isUploadingImages}
                   onChange={handleSingleImagesUpload}
                   className="hidden"
                 />
@@ -464,7 +496,8 @@ export default function AdminProductUpload() {
 
           <button
             type="submit"
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white text-sm font-bold shadow-sm transition-colors"
+            disabled={isUploadingImages}
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-dark disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors"
           >
             Add Product to Catalog
           </button>
