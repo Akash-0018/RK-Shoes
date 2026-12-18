@@ -4,23 +4,21 @@ import React, { useState } from "react";
 import {
   X,
   Trash2,
-  Plus,
-  Minus,
   ShoppingBag,
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { sumSizeQuantities } from "@/lib/sizes";
 
 export default function CartDrawer() {
   const {
     cart,
     isCartOpen,
     setIsCartOpen,
-    updateCartons,
     removeFromCart,
     placeOrder,
-    totalCartons,
+    totalItemsCount,
     totalPairs,
   } = useStore();
 
@@ -62,11 +60,10 @@ export default function CartDrawer() {
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-bold text-base text-brand-ink">
-                Order Cart
-              </h2>
+              <h2 className="font-bold text-base text-brand-ink">Order Cart</h2>
               <p className="text-xs text-zinc-500">
-                {totalCartons} cartons • {totalPairs} total pairs
+                {totalItemsCount} item{totalItemsCount === 1 ? "" : "s"} •{" "}
+                {totalPairs} total pairs
               </p>
             </div>
           </div>
@@ -122,8 +119,8 @@ export default function CartDrawer() {
                 Your order cart is empty
               </p>
               <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                Browse available Walkaroo, VKC, and Paragon stock and add
-                cartons to submit your order.
+                Click &quot;Add to Cart&quot; on any available Walkaroo, VKC, or
+                Paragon item to pick sizes and pair quantities.
               </p>
             </div>
           ) : (
@@ -131,14 +128,20 @@ export default function CartDrawer() {
               {/* Cart Items */}
               <div className="space-y-3">
                 {cart.map((item) => {
-                  const pairs = item.cartons * item.product.packSize;
+                  const pairs = sumSizeQuantities(item.sizeQuantities);
+                  const sizeEntries = Object.entries(
+                    item.sizeQuantities
+                  ).filter(([, qty]) => qty > 0);
+
                   return (
                     <div
                       key={`${item.product.id}-${item.selectedColor}`}
                       className="p-3.5 rounded-xl border border-zinc-200 bg-white flex gap-3"
                     >
                       <img
-                        src={item.product.images[0] || "/images/prod-sandal.jpg"}
+                        src={
+                          item.product.images[0] || "/images/prod-sandal.jpg"
+                        }
                         alt={item.product.name}
                         className="w-16 h-16 rounded-lg object-contain bg-zinc-50 border border-zinc-100 shrink-0"
                       />
@@ -152,14 +155,16 @@ export default function CartDrawer() {
                               {item.product.name}
                             </h4>
                             <p className="text-xs text-zinc-500 truncate">
-                              {item.selectedColor} • {item.product.packSize}{" "}
-                              pairs/ctn
+                              Color: {item.selectedColor}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() =>
-                              removeFromCart(item.product.id, item.selectedColor)
+                              removeFromCart(
+                                item.product.id,
+                                item.selectedColor
+                              )
                             }
                             className="text-zinc-400 hover:text-brand-red p-1 shrink-0"
                             aria-label="Remove item"
@@ -168,49 +173,22 @@ export default function CartDrawer() {
                           </button>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          <div className="inline-flex items-center border border-zinc-200 rounded-lg">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCartons(
-                                  item.product.id,
-                                  item.selectedColor,
-                                  item.cartons - 1
-                                )
-                              }
-                              className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-l-lg"
-                              aria-label="Decrease cartons"
+                        {/* Per-Size Breakdown */}
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {sizeEntries.map(([sz, qty]) => (
+                            <span
+                              key={sz}
+                              className="px-2 py-0.5 rounded-md bg-zinc-100 text-[11px] font-semibold text-brand-ink"
                             >
-                              <Minus className="w-3.5 h-3.5" />
-                            </button>
-                            <span className="px-2.5 text-xs font-bold text-brand-ink">
-                              {item.cartons} ctn
+                              UK {sz}: <strong>{qty}</strong>
                             </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCartons(
-                                  item.product.id,
-                                  item.selectedColor,
-                                  item.cartons + 1
-                                )
-                              }
-                              className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-r-lg"
-                              aria-label="Increase cartons"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                          ))}
+                        </div>
 
-                          <div className="text-right">
-                            <p className="text-sm font-bold text-brand-ink">
-                              {pairs} pairs
-                            </p>
-                            <p className="text-[11px] text-zinc-500">
-                              UK {item.product.sizeRange}
-                            </p>
-                          </div>
+                        <div className="mt-2 flex items-center justify-end">
+                          <span className="text-xs font-extrabold text-brand-red">
+                            {pairs} pair{pairs === 1 ? "" : "s"} total
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -274,9 +252,12 @@ export default function CartDrawer() {
             className="border-t border-zinc-200 bg-zinc-50 px-4 sm:px-6 py-4 space-y-3"
           >
             <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-zinc-600">Order Volume</span>
+              <span className="font-semibold text-zinc-600">
+                Total Order Pairs
+              </span>
               <span className="font-extrabold text-brand-ink">
-                {totalCartons} cartons ({totalPairs} pairs)
+                {totalPairs} pairs ({totalItemsCount} item
+                {totalItemsCount === 1 ? "" : "s"})
               </span>
             </div>
 

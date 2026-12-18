@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { X, Plus, Minus, ShoppingBag, Check } from "lucide-react";
 import { Product } from "@/types/catalog";
 import { useStore } from "@/context/StoreContext";
+import { parseSizeList, sumSizeQuantities } from "@/lib/sizes";
 import ProductImageCarousel from "./ProductImageCarousel";
 
 interface ProductQuickViewProps {
@@ -17,17 +18,41 @@ export default function ProductQuickView({
 }: ProductQuickViewProps) {
   const { addToCart } = useStore();
   const [selectedColor, setSelectedColor] = useState<string>("");
-  const [cartons, setCartons] = useState<number>(1);
+  const [sizeQuantities, setSizeQuantities] = useState<Record<string, number>>(
+    {}
+  );
+
+  const sizes = useMemo(
+    () => (product ? parseSizeList(product.sizeRange) : []),
+    [product]
+  );
+
+  useEffect(() => {
+    if (product) {
+      setSelectedColor(product.colors[0] || "");
+      setSizeQuantities({});
+    }
+  }, [product]);
 
   if (!product) return null;
 
   const activeColor = selectedColor || product.colors[0];
   const isOut = product.status === "OUT_OF_STOCK";
-  const totalPairs = cartons * product.packSize;
+  const totalPairs = sumSizeQuantities(sizeQuantities);
+
+  const setSizeQty = (size: string, qty: number) => {
+    const safeQty = Math.max(0, Math.floor(qty));
+    setSizeQuantities((prev) => ({ ...prev, [size]: safeQty }));
+  };
+
+  const toggleSizeCircle = (size: string) => {
+    const current = sizeQuantities[size] || 0;
+    setSizeQty(size, current > 0 ? 0 : 1);
+  };
 
   const handleAdd = () => {
-    if (isOut) return;
-    addToCart(product, activeColor, cartons);
+    if (isOut || totalPairs <= 0) return;
+    addToCart(product, activeColor, sizeQuantities);
     onClose();
   };
 
@@ -59,7 +84,7 @@ export default function ProductQuickView({
           </div>
         </div>
 
-        {/* Details */}
+        {/* Details & Size Circles */}
         <div className="p-5 sm:p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="flex items-center gap-2 flex-wrap">
@@ -75,28 +100,9 @@ export default function ProductQuickView({
               {product.name}
             </h3>
 
-            <p className="text-sm text-zinc-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
               {product.description}
             </p>
-
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200">
-                <span className="block text-[11px] text-zinc-500 font-medium">
-                  Size Set
-                </span>
-                <span className="text-base font-extrabold text-brand-ink">
-                  UK {product.sizeRange}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200">
-                <span className="block text-[11px] text-zinc-500 font-medium">
-                  Carton Pack
-                </span>
-                <span className="text-base font-extrabold text-brand-red">
-                  {product.packSize} pairs
-                </span>
-              </div>
-            </div>
 
             {/* Color Selector */}
             <div className="space-y-1.5 pt-1">
@@ -124,53 +130,112 @@ export default function ProductQuickView({
                 })}
               </div>
             </div>
+
+            {/* Per-Size Circle & Pair Quantity Picker */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-brand-ink">
+                  Select Sizes &amp; Pairs (UK {product.sizeRange})
+                </span>
+                <span className="text-[11px] text-zinc-500">
+                  Skip unused sizes
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {sizes.map((size) => {
+                  const qty = sizeQuantities[size] || 0;
+                  const isActive = qty > 0;
+                  return (
+                    <div
+                      key={size}
+                      className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-colors ${
+                        isActive
+                          ? "border-brand-red bg-brand-red-light/40"
+                          : "border-zinc-200 bg-zinc-50/70"
+                      }`}
+                    >
+                      {/* Size Circle */}
+                      <button
+                        type="button"
+                        disabled={isOut}
+                        onClick={() => toggleSizeCircle(size)}
+                        className={`w-10 h-10 rounded-full text-xs font-extrabold flex items-center justify-center border transition-all ${
+                          isActive
+                            ? "bg-brand-red text-white border-brand-red shadow-sm"
+                            : "bg-white text-brand-ink border-zinc-300 hover:border-brand-red"
+                        } disabled:opacity-50`}
+                        title={`Toggle UK Size ${size}`}
+                      >
+                        {size}
+                      </button>
+
+                      {/* Pairs Input Stepper */}
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          disabled={isOut || qty === 0}
+                          onClick={() => setSizeQty(size, qty - 1)}
+                          className="w-5 h-6 rounded flex items-center justify-center text-zinc-600 hover:bg-zinc-200 disabled:opacity-30"
+                          aria-label={`Decrease pairs for size ${size}`}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={isOut}
+                          value={qty}
+                          onChange={(e) =>
+                            setSizeQty(size, Number(e.target.value) || 0)
+                          }
+                          className="w-8 text-center text-xs font-bold bg-white border border-zinc-200 rounded py-0.5 focus:outline-none focus:border-brand-red"
+                          aria-label={`Pairs for size ${size}`}
+                        />
+                        <button
+                          type="button"
+                          disabled={isOut}
+                          onClick={() => setSizeQty(size, qty + 1)}
+                          className="w-5 h-6 rounded flex items-center justify-center text-zinc-600 hover:bg-zinc-200 disabled:opacity-30"
+                          aria-label={`Increase pairs for size ${size}`}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          {/* Quantity & Add */}
+          {/* Total & Add to Cart */}
           <div className="pt-4 border-t border-zinc-200 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center border border-zinc-200 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setCartons(Math.max(1, cartons - 1))}
-                  className="p-2.5 text-zinc-600 hover:bg-zinc-100 rounded-l-lg"
-                  aria-label="Decrease cartons"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <span className="px-3 text-sm font-bold text-brand-ink">
-                  {cartons} Carton{cartons > 1 ? "s" : ""}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCartons(cartons + 1)}
-                  className="p-2.5 text-zinc-600 hover:bg-zinc-100 rounded-r-lg"
-                  aria-label="Increase cartons"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="text-right">
-                <span className="block text-xs text-zinc-500">Total Pairs</span>
-                <span className="text-base font-extrabold text-brand-ink">
-                  {totalPairs} pairs
-                </span>
-              </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold text-zinc-600">
+                Total Selected
+              </span>
+              <span className="text-base font-extrabold text-brand-ink">
+                {totalPairs} pair{totalPairs === 1 ? "" : "s"}
+              </span>
             </div>
 
             <button
               type="button"
-              disabled={isOut}
+              disabled={isOut || totalPairs <= 0}
               onClick={handleAdd}
               className={`w-full py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors ${
-                isOut
+                isOut || totalPairs <= 0
                   ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
                   : "bg-brand-red hover:bg-brand-red-dark text-white shadow-sm"
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              {isOut ? "Currently Out of Stock" : "Add Cartons to Order"}
+              {isOut
+                ? "Currently Out of Stock"
+                : totalPairs <= 0
+                ? "Select Sizes & Pairs Above"
+                : `Add ${totalPairs} Pair${totalPairs === 1 ? "" : "s"} to Cart`}
             </button>
           </div>
         </div>

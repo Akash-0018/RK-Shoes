@@ -348,7 +348,7 @@ export default function AdminPage() {
                           {product.sku}
                         </span>
                         <span className="text-xs text-zinc-400">
-                          • {product.packSize} pairs/ctn
+                          • UK {product.sizeRange}
                         </span>
                       </div>
                       <h3 className="font-bold text-sm text-brand-ink truncate mt-1">
@@ -472,35 +472,46 @@ export default function AdminPage() {
 
                     {/* Items List */}
                     <div className="space-y-2">
-                      {order.items.map((item, idx) => (
-                        <div
-                          key={`${order.id}-${item.sku}-${idx}`}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-zinc-50 px-3 py-2.5 rounded-xl"
-                        >
-                          <div>
-                            <span className="font-bold text-brand-red">
-                              {item.sku}
-                            </span>{" "}
-                            <span className="font-semibold text-brand-ink">
-                              — {item.name}
-                            </span>{" "}
-                            <span className="text-zinc-500">
-                              ({item.selectedColor})
-                            </span>
+                      {order.items.map((item, idx) => {
+                        const sizesText = Object.entries(
+                          item.sizeQuantities || {}
+                        )
+                          .filter(([, q]) => q > 0)
+                          .map(([sz, q]) => `UK ${sz}: ${q}`)
+                          .join(" • ");
+
+                        return (
+                          <div
+                            key={`${order.id}-${item.sku}-${idx}`}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-zinc-50 px-3 py-2.5 rounded-xl"
+                          >
+                            <div>
+                              <span className="font-bold text-brand-red">
+                                {item.sku}
+                              </span>{" "}
+                              <span className="font-semibold text-brand-ink">
+                                — {item.name}
+                              </span>{" "}
+                              <span className="text-zinc-500">
+                                ({item.selectedColor})
+                              </span>
+                              {sizesText && (
+                                <p className="text-[11px] text-zinc-600 mt-0.5">
+                                  {sizesText}
+                                </p>
+                              )}
+                            </div>
+                            <div className="font-bold text-brand-ink shrink-0">
+                              {item.totalPairs} pairs
+                            </div>
                           </div>
-                          <div className="font-bold text-brand-ink shrink-0">
-                            {item.cartons} carton{item.cartons > 1 ? "s" : ""} (
-                            {item.totalPairs} pairs)
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <div className="flex items-center justify-between pt-1 text-xs sm:text-sm font-bold text-brand-ink">
                       <span>Order Total</span>
-                      <span>
-                        {order.totalCartons} Cartons ({order.totalPairs} Pairs)
-                      </span>
+                      <span>{order.totalPairs} Pairs</span>
                     </div>
                   </div>
                 );

@@ -76,7 +76,6 @@ export default function AdminProductUpload() {
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<CategoryName>("Men's Sandals");
-  const [packSize, setPackSize] = useState(12);
   const [sizeRange, setSizeRange] = useState("6 - 10");
   const [colorsInput, setColorsInput] = useState("Black / Red");
   const [status, setStatus] = useState<StockStatus>("AVAILABLE");
@@ -133,14 +132,14 @@ export default function AdminProductUpload() {
       name: name.trim(),
       brand,
       category,
-      packSize: Number(packSize) || 12,
+      packSize: 1,
       sizeRange: sizeRange.trim() || "6 - 10",
       colors: colors.length > 0 ? colors : ["Standard"],
       status,
       images: combinedImages,
       isNewArrival: true,
       description:
-        description.trim() || `${brand} ${name.trim()} wholesale carton.`,
+        description.trim() || `${brand} ${name.trim()} wholesale footwear.`,
     });
 
     setSuccessMsg(
@@ -199,14 +198,14 @@ export default function AdminProductUpload() {
             name: String(r.name || r.Name || "Footwear Item").trim(),
             brand: normalizeBrand(r.brand || r.Brand),
             category: normalizeCategory(r.category || r.Category),
-            packSize: Number(r.packSize || r.PackSize || 12) || 12,
+            packSize: 1,
             sizeRange: String(r.sizeRange || r.SizeRange || "6 - 10").trim(),
             colors: rawColors.length > 0 ? rawColors : ["Standard"],
             status: normalizeStatus(r.status || r.Status),
             images: resolvedImages,
             isNewArrival: true,
             description: String(
-              r.description || r.Description || "Wholesale footwear carton."
+              r.description || r.Description || "Wholesale footwear item."
             ).trim(),
           };
         });
@@ -376,29 +375,17 @@ export default function AdminProductUpload() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-brand-ink mb-1">
-                Pack Size (Pairs/Carton) *
-              </label>
-              <input
-                type="number"
-                min={1}
-                required
-                value={packSize}
-                onChange={(e) => setPackSize(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-brand-ink mb-1">
-                Size Range
+                Available Size Range *
               </label>
               <input
                 type="text"
+                required
                 value={sizeRange}
                 onChange={(e) => setSizeRange(e.target.value)}
-                placeholder="6 - 10"
+                placeholder="e.g. 6 - 10 or 6, 7, 8, 9"
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
               />
             </div>
@@ -580,8 +567,8 @@ export default function AdminProductUpload() {
                           {item.brand} • {item.sku} — {item.name}
                         </p>
                         <p className="text-[11px] text-zinc-500">
-                          {item.images.length} image(s) • {item.packSize}{" "}
-                          pairs/ctn • {item.status}
+                          {item.images.length} image(s) • UK {item.sizeRange} •{" "}
+                          {item.status}
                         </p>
                       </div>
                     </div>

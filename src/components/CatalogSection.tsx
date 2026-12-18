@@ -56,7 +56,7 @@ export default function CatalogSection({
   selectedBrand,
   onBrandChange,
 }: CatalogSectionProps) {
-  const { products, addToCart } = useStore();
+  const { products } = useStore();
 
   const [selectedCategory, setSelectedCategory] = useState<"All" | CategoryName>(
     "All"
@@ -285,17 +285,17 @@ export default function CatalogSection({
 
                       {/* Mobile Compact Meta Line */}
                       <p className="sm:hidden text-[11px] text-zinc-600">
-                        UK {product.sizeRange} •{" "}
+                        Available Sizes:{" "}
                         <strong className="text-brand-ink">
-                          {product.packSize} pairs/ctn
+                          UK {product.sizeRange}
                         </strong>
                       </p>
 
-                      {/* Desktop Pack Size Box */}
+                      {/* Desktop Size Box */}
                       <div className="hidden sm:flex text-xs text-zinc-600 bg-zinc-50 px-2.5 py-2 rounded-lg items-center justify-between">
-                        <span>Pack Size</span>
+                        <span>Available Sizes</span>
                         <span className="font-bold text-brand-ink">
-                          {product.packSize} pairs / carton
+                          UK {product.sizeRange}
                         </span>
                       </div>
 
@@ -309,7 +309,7 @@ export default function CatalogSection({
                       <button
                         type="button"
                         disabled={isOut}
-                        onClick={() => addToCart(product, product.colors[0], 1)}
+                        onClick={() => setQuickViewProduct(product)}
                         className={`flex-1 py-2 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
                           isOut
                             ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
@@ -317,7 +317,7 @@ export default function CatalogSection({
                         }`}
                       >
                         <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isOut ? "Out of Stock" : "Add Carton"}</span>
+                        <span>{isOut ? "Out of Stock" : "Add to Cart"}</span>
                       </button>
                       <button
                         type="button"
@@ -336,7 +336,7 @@ export default function CatalogSection({
                   <button
                     type="button"
                     disabled={isOut}
-                    onClick={() => addToCart(product, product.colors[0], 1)}
+                    onClick={() => setQuickViewProduct(product)}
                     className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors ${
                       isOut
                         ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
@@ -344,7 +344,7 @@ export default function CatalogSection({
                     }`}
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
-                    {isOut ? "Out of Stock" : "Add 1 Carton to Order"}
+                    {isOut ? "Out of Stock" : "Add to Cart"}
                   </button>
                 </div>
               </div>
