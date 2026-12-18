@@ -1,0 +1,106 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSql } from "@/lib/db";
+import { mapProductRow, ProductRow } from "@/lib/products";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  try {
+    const sql = getSql();
+    const { searchParams } = req.nextUrl;
+
+    const brand = (searchParams.get("brand") || "").trim();
+    const category = (searchParams.get("category") || "").trim();
+    const q = (searchParams.get("q") || "").trim();
+    const status = (searchParams.get("status") || "").trim();
+
+    const rawPage = Number(searchParams.get("page") || "1");
+    const rawLimit = Number(searchParams.get("limit") || "24");
+    const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+    const limit =
+      Number.isFinite(rawLimit) && rawLimit >= 1
+        ? Math.min(100, Math.floor(rawLimit))
+        : 24;
+    const offset = (page - 1) * limit;
+
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (brand && brand !== "All") {
+      params.push(brand);
+      conditions.push(`brand = $${params.length}`);
+    }
+
+    if (category && category !== "All") {
+      params.push(category);
+      conditions.push(`category = $${params.length}`);
+    }
+
+    if (status && status !== "All") {
+      params.push(status);
+      conditions.push(`status = $${params.length}`);
+    }
+
+    if (q) {
+      params.push(`%${q}%`);
+      conditions.push(
+        `(sku ILIKE $${params.length} OR name ILIKE $${params.length} OR brand ILIKE $${params.length})`
+      );
+    }
+
+    const whereClause =
+      conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    const countQuery = `
+      SELECT
+        COUNT(*)::int AS total_count,
+        COUNT(*) FILTER (WHERE status <> 'OUT_OF_STOCK')::int AS available_count
+      FROM products
+      ${whereClause}
+    `;
+
+    const countRows = (await sql.query(countQuery, params)) as {
+      total_count: number;
+      available_count: number;
+    }[];
+
+    const totalCount = countRows[0]?.total_count ?? 0;
+    const availableCount = countRows[0]?.available_count ?? 0;
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+
+    const dataParams = [...params, limit, offset];
+    const dataQuery = `
+      SELECT
+        id, sku, name, brand, category, pack_size, size_range,
+        colors, status, images, is_new_arrival, is_best_seller, description
+      FROM products
+      ${whereClause}
+      ORDER BY created_at DESC, id DESC
+      LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}
+    `;
+
+    const rows = (await sql.query(dataQuery, dataParams)) as ProductRow[];
+
+    return NextResponse.json(
+      {
+        products: rows.map(mapProductRow),
+        pagination: {
+          page,
+          limit,
+          totalCount,
+          totalPages,
+          availableCount,
+        },
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to fetch products";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
