@@ -7,9 +7,12 @@ import {
   ShoppingBag,
   CheckCircle2,
   ArrowRight,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { sumSizeQuantities } from "@/lib/sizes";
+import { submitOrder } from "@/services/orderService";
 
 export default function CartDrawer() {
   const {
@@ -17,7 +20,7 @@ export default function CartDrawer() {
     isCartOpen,
     setIsCartOpen,
     removeFromCart,
-    placeOrder,
+    clearCart,
     totalItemsCount,
     totalPairs,
   } = useStore();
@@ -26,18 +29,48 @@ export default function CartDrawer() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submittedOrderId, setSubmittedOrderId] = useState<string | null>(null);
 
   if (!isCartOpen) return null;
 
-  const handleDirectSubmit = (e: React.FormEvent) => {
+  const handleDirectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const order = placeOrder({ shopName, email, phone, city });
-    setSubmittedOrderId(order.id);
-    setShopName("");
-    setEmail("");
-    setPhone("");
-    setCity("");
+    setSubmitError("");
+    setIsSubmitting(true);
+
+    try {
+      const items = cart.map((item) => ({
+        sku: item.product.sku,
+        name: item.product.name,
+        brand: item.product.brand,
+        selectedColor: item.selectedColor,
+        sizeQuantities: item.sizeQuantities,
+        totalPairs: sumSizeQuantities(item.sizeQuantities),
+      }));
+
+      const order = await submitOrder({
+        shopName,
+        email,
+        phone,
+        city,
+        items,
+      });
+
+      clearCart();
+      setSubmittedOrderId(order.id);
+      setShopName("");
+      setEmail("");
+      setPhone("");
+      setCity("");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Failed to submit order."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -261,11 +294,26 @@ export default function CartDrawer() {
               </span>
             </div>
 
+            {submitError && (
+              <div className="p-2.5 rounded-lg bg-brand-red-light border border-red-200 text-brand-red text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full py-3 px-4 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white font-semibold text-sm transition-colors shadow-sm"
+              disabled={isSubmitting}
+              className="w-full py-3 px-4 rounded-xl bg-brand-red hover:bg-brand-red-dark disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
             >
-              Submit Order to Dispatch
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Submitting Order...
+                </>
+              ) : (
+                "Submit Order to Dispatch"
+              )}
             </button>
           </form>
         )}

@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS orders (
   phone VARCHAR(32) NOT NULL,
   city VARCHAR(100) NOT NULL,
   notes TEXT,
-  total_cartons INTEGER NOT NULL,
+  total_cartons INTEGER NOT NULL DEFAULT 0,
   total_pairs INTEGER NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
     CHECK (status IN ('PENDING', 'PACKED', 'DISPATCHED')),
@@ -49,8 +49,9 @@ CREATE TABLE IF NOT EXISTS order_items (
   name TEXT NOT NULL,
   brand VARCHAR(32) NOT NULL,
   selected_color VARCHAR(64) NOT NULL,
-  cartons INTEGER NOT NULL,
-  pack_size INTEGER NOT NULL,
+  size_quantities JSONB NOT NULL DEFAULT '{}'::jsonb,
+  cartons INTEGER NOT NULL DEFAULT 0,
+  pack_size INTEGER NOT NULL DEFAULT 1,
   total_pairs INTEGER NOT NULL
 );
 

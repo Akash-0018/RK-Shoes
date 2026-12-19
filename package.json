@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "db:init": "node scripts/init-db.mjs"
+    "db:init": "node scripts/init-db.mjs",
+    "test:order": "node scripts/test-order-api.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

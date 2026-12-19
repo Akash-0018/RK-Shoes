@@ -50,10 +50,15 @@ const SCHEMA_STATEMENTS = [
     name TEXT NOT NULL,
     brand VARCHAR(32) NOT NULL,
     selected_color VARCHAR(64) NOT NULL,
-    cartons INTEGER NOT NULL,
-    pack_size INTEGER NOT NULL,
+    size_quantities JSONB NOT NULL DEFAULT '{}'::jsonb,
+    cartons INTEGER NOT NULL DEFAULT 0,
+    pack_size INTEGER NOT NULL DEFAULT 1,
     total_pairs INTEGER NOT NULL
   )`,
+  `ALTER TABLE orders ALTER COLUMN total_cartons SET DEFAULT 0`,
+  `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS size_quantities JSONB NOT NULL DEFAULT '{}'::jsonb`,
+  `ALTER TABLE order_items ALTER COLUMN cartons SET DEFAULT 0`,
+  `ALTER TABLE order_items ALTER COLUMN pack_size SET DEFAULT 1`,
   `CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id)`,
   `CREATE TABLE IF NOT EXISTS admin_users (
     id SERIAL PRIMARY KEY,
