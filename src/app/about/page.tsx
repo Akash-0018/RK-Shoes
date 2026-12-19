@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   ArrowRight,
 } from "lucide-react";
+import AboutHeroCarousel from "@/components/AboutHeroCarousel";
 
 const PILLARS = [
   {
@@ -51,30 +52,61 @@ const BRANDS = [
 export default function AboutPage() {
   return (
     <div className="bg-white">
-      {/* Hero Banner (Moved from Home) */}
+      {/* Hero Banner (Image Top on Mobile/Tablet, Right on Desktop) */}
       <section className="relative bg-gradient-to-b from-brand-red-light/60 via-white to-white border-b border-zinc-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-6 space-y-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="order-2 lg:order-1 lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-red-200 text-brand-red text-xs font-bold uppercase tracking-wider shadow-sm">
               <span className="w-2 h-2 rounded-full bg-brand-red animate-pulse" />
-              About RK Shoes
+              Trusted Wholesale Partner Since 2016
             </div>
 
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-brand-ink tracking-tight leading-[1.15]">
-              Quick Carton Ordering for{" "}
-              <span className="text-brand-red">Our Retail Partners.</span>
+              A Decade of Footwear Distribution,{" "}
+              <span className="text-brand-red">Since 2016.</span>
             </h1>
 
             <p className="text-sm sm:text-base lg:text-lg text-zinc-600 leading-relaxed max-w-xl">
-              For years, we have supplied regular retail footwear counters with{" "}
+              Established in <strong className="text-brand-ink">2016</strong>,{" "}
+              <strong className="text-brand-ink">RK Shoes</strong> has been a
+              trusted wholesale partner for retail footwear counters across{" "}
               <strong className="text-brand-ink">Walkaroo</strong>,{" "}
               <strong className="text-brand-ink">VKC</strong>, and{" "}
-              <strong className="text-brand-ink">Paragon</strong> stock. This
-              portal makes checking available items and placing carton orders
-              effortless on any phone or computer.
+              <strong className="text-brand-ink">Paragon</strong>. Whether you
+              are a long-standing partner or a growing retail store, our portal
+              gives you instant live stock visibility and effortless size-wise
+              ordering.
             </p>
 
-            <div className="pt-1">
+            {/* Trust Strip for New & Existing Retailers */}
+            <div className="grid grid-cols-3 gap-3 pt-1 max-w-md">
+              <div className="p-2.5 rounded-xl bg-white border border-zinc-200 shadow-sm">
+                <p className="text-base sm:text-lg font-extrabold text-brand-red">
+                  Since 2016
+                </p>
+                <p className="text-[11px] text-zinc-500 font-medium">
+                  10+ Yrs Legacy
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-white border border-zinc-200 shadow-sm">
+                <p className="text-base sm:text-lg font-extrabold text-brand-ink">
+                  3 Brands
+                </p>
+                <p className="text-[11px] text-zinc-500 font-medium">
+                  Authorized Supply
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-white border border-zinc-200 shadow-sm">
+                <p className="text-base sm:text-lg font-extrabold text-brand-ink">
+                  Live Stock
+                </p>
+                <p className="text-[11px] text-zinc-500 font-medium">
+                  Size-Wise Orders
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-1 flex flex-wrap gap-3">
               <Link
                 href="/"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white font-bold text-sm shadow-sm transition-colors"
@@ -82,29 +114,17 @@ export default function AboutPage() {
                 Browse Available Stock
                 <ArrowRight className="w-4 h-4" />
               </Link>
+              <Link
+                href="/contact"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-ink text-brand-ink font-bold text-sm transition-colors"
+              >
+                Partner With Us
+              </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="relative rounded-2xl sm:rounded-3xl bg-white p-2.5 sm:p-3 border border-zinc-200 shadow-xl">
-              <div className="rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-50 aspect-[16/10]">
-                <img
-                  src="/images/hero-footwear.jpg"
-                  alt="Walkaroo, VKC, and Paragon wholesale footwear showcase"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-
-              <div className="mt-2.5 sm:mt-3 px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Live Admin-Verified Stock Availability</span>
-                </div>
-                <span className="text-[11px] font-bold text-brand-red uppercase tracking-wider shrink-0">
-                  Partner Portal
-                </span>
-              </div>
-            </div>
+          <div className="order-1 lg:order-2 lg:col-span-6">
+            <AboutHeroCarousel />
           </div>
         </div>
       </section>

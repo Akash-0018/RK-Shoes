@@ -31,6 +31,10 @@ interface StoreContextValue {
     selectedColor: string,
     sizeQuantities: Record<string, number>
   ) => void;
+  addMultiColorToCart: (
+    product: Product,
+    colorSizeMap: Record<string, Record<string, number>>
+  ) => void;
   removeFromCart: (productId: string, selectedColor: string) => void;
   clearCart: () => void;
   placeOrder: (details: {
@@ -186,43 +190,64 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return stamped.length;
   };
 
+  const mergeColorIntoCart = (
+    prev: CartItem[],
+    product: Product,
+    selectedColor: string,
+    sizeQuantities: Record<string, number>
+  ): CartItem[] => {
+    const cleanQuantities: Record<string, number> = {};
+    Object.entries(sizeQuantities).forEach(([sz, qty]) => {
+      if (qty > 0) cleanQuantities[sz] = qty;
+    });
+    if (Object.keys(cleanQuantities).length === 0) return prev;
+
+    const color = selectedColor || product.colors[0];
+    const existingIndex = prev.findIndex(
+      (item) =>
+        item.product.id === product.id && item.selectedColor === color
+    );
+    if (existingIndex > -1) {
+      const next = [...prev];
+      const merged: Record<string, number> = {
+        ...next[existingIndex].sizeQuantities,
+      };
+      Object.entries(cleanQuantities).forEach(([sz, qty]) => {
+        merged[sz] = (merged[sz] || 0) + qty;
+      });
+      next[existingIndex] = {
+        ...next[existingIndex],
+        sizeQuantities: merged,
+      };
+      return next;
+    }
+    return [
+      ...prev,
+      { product, selectedColor: color, sizeQuantities: cleanQuantities },
+    ];
+  };
+
   const addToCart = (
     product: Product,
     selectedColor: string,
     sizeQuantities: Record<string, number>
   ) => {
-    const cleanQuantities: Record<string, number> = {};
-    Object.entries(sizeQuantities).forEach(([sz, qty]) => {
-      if (qty > 0) cleanQuantities[sz] = qty;
-    });
-    if (Object.keys(cleanQuantities).length === 0) return;
+    setCart((prev) =>
+      mergeColorIntoCart(prev, product, selectedColor, sizeQuantities)
+    );
+  };
 
-    const color = selectedColor || product.colors[0];
+  const addMultiColorToCart = (
+    product: Product,
+    colorSizeMap: Record<string, Record<string, number>>
+  ) => {
     setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.product.id === product.id && item.selectedColor === color
-      );
-      if (existingIndex > -1) {
-        const next = [...prev];
-        const merged: Record<string, number> = {
-          ...next[existingIndex].sizeQuantities,
-        };
-        Object.entries(cleanQuantities).forEach(([sz, qty]) => {
-          merged[sz] = (merged[sz] || 0) + qty;
-        });
-        next[existingIndex] = {
-          ...next[existingIndex],
-          sizeQuantities: merged,
-        };
-        return next;
-      }
-      return [
-        ...prev,
-        { product, selectedColor: color, sizeQuantities: cleanQuantities },
-      ];
+      let next = prev;
+      Object.entries(colorSizeMap).forEach(([color, sizeQuantities]) => {
+        next = mergeColorIntoCart(next, product, color, sizeQuantities);
+      });
+      return next;
     });
-    setIsCartOpen(true);
   };
 
   const removeFromCart = (productId: string, selectedColor: string) => {
@@ -305,6 +330,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         addProduct,
         bulkAddProducts,
         addToCart,
+        addMultiColorToCart,
         removeFromCart,
         clearCart,
         placeOrder,

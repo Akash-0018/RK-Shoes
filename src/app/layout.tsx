@@ -17,7 +17,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -30,7 +30,10 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="font-sans bg-white text-brand-ink min-h-screen flex flex-col">
+      <body
+        suppressHydrationWarning
+        className="font-sans bg-white text-brand-ink min-h-screen flex flex-col"
+      >
         <StoreProvider>
           <Navbar />
           <main className="flex-1 pb-20 lg:pb-0">{children}</main>

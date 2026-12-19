@@ -1,22 +1,28 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Search,
-  ShoppingBag,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   SlidersHorizontal,
   Package,
+  RefreshCw,
 } from "lucide-react";
-import { useStore } from "@/context/StoreContext";
 import {
   BrandName,
   CategoryName,
   Product,
   StockStatus,
 } from "@/types/catalog";
+import { ProductPagination } from "@/lib/products";
+import { fetchProducts } from "@/services/productService";
 import ProductQuickView from "./ProductQuickView";
 import ProductImageCarousel from "./ProductImageCarousel";
+import InlineProductOrder from "./InlineProductOrder";
 
 const BRANDS: ("All" | BrandName)[] = ["All", "Walkaroo", "VKC", "Paragon"];
 
@@ -47,6 +53,8 @@ const STATUS_BADGE: Record<
   },
 };
 
+const PAGE_LIMIT = 24;
+
 interface CatalogSectionProps {
   selectedBrand: "All" | BrandName;
   onBrandChange: (brand: "All" | BrandName) => void;
@@ -56,38 +64,74 @@ export default function CatalogSection({
   selectedBrand,
   onBrandChange,
 }: CatalogSectionProps) {
-  const { products } = useStore();
-
   const [selectedCategory, setSelectedCategory] = useState<"All" | CategoryName>(
     "All"
   );
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [pagination, setPagination] = useState<ProductPagination>({
+    page: 1,
+    limit: PAGE_LIMIT,
+    totalCount: 0,
+    totalPages: 1,
+    availableCount: 0,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(
     null
   );
+  const [expandedMobileId, setExpandedMobileId] = useState<string | null>(null);
 
-  // Show all matching SKUs; out-of-stock items remain visible but cannot be ordered
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return products.filter((p) => {
-      if (selectedBrand !== "All" && p.brand !== selectedBrand) return false;
-      if (selectedCategory !== "All" && p.category !== selectedCategory)
-        return false;
-      if (
-        q &&
-        !p.name.toLowerCase().includes(q) &&
-        !p.sku.toLowerCase().includes(q) &&
-        !p.brand.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [products, selectedBrand, selectedCategory, searchQuery]);
+  // Debounce search input by 300ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const availableCount = filteredProducts.filter(
-    (p) => p.status !== "OUT_OF_STOCK"
-  ).length;
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [selectedBrand, selectedCategory, debouncedQuery]);
+
+  const loadCatalog = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const data = await fetchProducts({
+        brand: selectedBrand,
+        category: selectedCategory,
+        q: debouncedQuery,
+        page,
+        limit: PAGE_LIMIT,
+      });
+      setProducts(data.products);
+      setPagination(data.pagination);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Unable to load catalog."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [selectedBrand, selectedCategory, debouncedQuery, page]);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > pagination.totalPages) return;
+    setPage(nextPage);
+    const el = document.getElementById("catalog");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <section
@@ -105,11 +149,21 @@ export default function CatalogSection({
             Footwear Stock &amp; Availability
           </h2>
           <p className="mt-1 text-sm text-zinc-600">
-            Showing{" "}
-            <span className="font-semibold text-brand-ink">
-              {filteredProducts.length} items
-            </span>{" "}
-            ({availableCount} available for ordering).
+            {isLoading ? (
+              "Loading live catalog..."
+            ) : (
+              <>
+                Showing{" "}
+                <span className="font-semibold text-brand-ink">
+                  {products.length}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-brand-ink">
+                  {pagination.totalCount} items
+                </span>{" "}
+                ({pagination.availableCount} available for ordering).
+              </>
+            )}
           </p>
         </div>
 
@@ -178,179 +232,234 @@ export default function CatalogSection({
         </div>
       </div>
 
-      {/* Product Grid */}
-      {filteredProducts.length === 0 ? (
+      {/* Loading Skeletons */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl sm:rounded-2xl border border-zinc-200 bg-white overflow-hidden animate-pulse p-4 space-y-3"
+            >
+              <div className="bg-zinc-100 rounded-xl h-44 w-full" />
+              <div className="h-3 bg-zinc-100 rounded w-1/3" />
+              <div className="h-4 bg-zinc-100 rounded w-3/4" />
+              <div className="h-24 bg-zinc-50 rounded-xl w-full" />
+            </div>
+          ))}
+        </div>
+      ) : errorMsg ? (
+        <div className="py-14 text-center rounded-2xl border border-red-200 bg-brand-red-light/40 px-4 space-y-3">
+          <p className="font-bold text-brand-ink">
+            Unable to load live catalog
+          </p>
+          <p className="text-xs text-zinc-600 max-w-md mx-auto">{errorMsg}</p>
+          <button
+            type="button"
+            onClick={loadCatalog}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-red text-white text-xs font-bold hover:bg-brand-red-dark"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Retry
+          </button>
+        </div>
+      ) : products.length === 0 ? (
         <div className="py-14 text-center rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-4">
-          <p className="font-bold text-brand-ink">No matching available SKUs</p>
+          <p className="font-bold text-brand-ink">No matching SKUs found</p>
           <p className="text-xs text-zinc-500 mt-1">
             Try clearing your search or switching brand/category filters.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-          {filteredProducts.map((product) => {
-            const badge = STATUS_BADGE[product.status];
-            const isOut = product.status === "OUT_OF_STOCK";
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
+            {products.map((product) => {
+              const badge = STATUS_BADGE[product.status];
+              const isOut = product.status === "OUT_OF_STOCK";
+              const isMobileExpanded = expandedMobileId === product.id;
 
-            return (
-              <div
-                key={product.id}
-                className={`group rounded-xl sm:rounded-2xl border bg-white overflow-hidden flex flex-row sm:flex-col justify-between transition-all ${
-                  isOut
-                    ? "border-zinc-200 bg-zinc-50/60"
-                    : "border-zinc-200 hover:border-red-200 hover:shadow-lg"
-                }`}
-              >
-                {/* Image + Details Wrapper */}
-                <div className="flex flex-row sm:flex-col flex-1 min-w-0">
-                  {/* Image Area */}
-                  <div className="relative bg-white p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden">
-                    <ProductImageCarousel
-                      images={product.images}
-                      alt={product.name}
-                      isMuted={isOut}
-                      onImageClick={() => setQuickViewProduct(product)}
-                    />
+              return (
+                <div
+                  key={product.id}
+                  className={`group rounded-xl sm:rounded-2xl border bg-white overflow-hidden flex flex-col justify-between transition-all ${
+                    isOut
+                      ? "border-zinc-200 bg-zinc-50/60"
+                      : "border-zinc-200 hover:border-red-200 hover:shadow-lg"
+                  }`}
+                >
+                  {/* Top Row (Mobile) / Column (Desktop) */}
+                  <div className="flex flex-row sm:flex-col flex-1 min-w-0">
+                    {/* Image Area */}
+                    <div className="relative bg-white p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden">
+                      <ProductImageCarousel
+                        images={product.images}
+                        alt={product.name}
+                        isMuted={isOut}
+                        onImageClick={() => setQuickViewProduct(product)}
+                      />
 
-                    {/* Desktop Top Left Badges */}
-                    <div className="hidden sm:flex absolute top-3 left-3 flex-col gap-1.5">
-                      <span className="px-2 py-0.5 rounded bg-brand-red text-white text-[10px] font-extrabold uppercase tracking-wider w-fit">
-                        {product.brand}
-                      </span>
+                      {/* Desktop Top Left Badges */}
+                      <div className="hidden sm:flex absolute top-3 left-3 flex-col gap-1.5">
+                        <span className="px-2 py-0.5 rounded bg-brand-red text-white text-[10px] font-extrabold uppercase tracking-wider w-fit">
+                          {product.brand}
+                        </span>
+                        {product.isNewArrival && (
+                          <span className="px-2 py-0.5 rounded bg-brand-ink text-white text-[10px] font-bold uppercase tracking-wider w-fit">
+                            New Lot
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Mobile New Lot Badge */}
                       {product.isNewArrival && (
-                        <span className="px-2 py-0.5 rounded bg-brand-ink text-white text-[10px] font-bold uppercase tracking-wider w-fit">
-                          New Lot
+                        <span className="sm:hidden absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-brand-ink text-white text-[9px] font-bold uppercase tracking-wider">
+                          New
                         </span>
                       )}
-                    </div>
 
-                    {/* Mobile New Lot Badge */}
-                    {product.isNewArrival && (
-                      <span className="sm:hidden absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-brand-ink text-white text-[9px] font-bold uppercase tracking-wider">
-                        New
+                      {/* Desktop Top Right Status */}
+                      <span
+                        className={`hidden sm:inline-block absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.classes}`}
+                      >
+                        {badge.label}
                       </span>
-                    )}
 
-                    {/* Desktop Top Right Status */}
-                    <span
-                      className={`hidden sm:inline-block absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.classes}`}
-                    >
-                      {badge.label}
-                    </span>
-
-                    {/* Desktop Quick View Button */}
-                    <button
-                      type="button"
-                      onClick={() => setQuickViewProduct(product)}
-                      className="hidden sm:flex absolute bottom-3 right-3 p-2.5 rounded-full bg-white/95 border border-zinc-200 text-zinc-700 hover:text-brand-red hover:border-brand-red shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Quick View & Bulk Carton Options"
-                      aria-label={`Quick view ${product.name}`}
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Details Area */}
-                  <div className="p-3 sm:p-4 flex-1 min-w-0 flex flex-col justify-between gap-2">
-                    <div className="space-y-1.5 sm:space-y-2.5">
-                      {/* Mobile Top Meta + Status */}
-                      <div className="flex sm:hidden items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="px-1.5 py-0.5 rounded bg-brand-red text-white text-[9px] font-extrabold uppercase tracking-wider shrink-0">
-                            {product.brand}
-                          </span>
-                          <span className="text-[11px] font-semibold text-zinc-500 truncate">
-                            {product.sku}
-                          </span>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.classes}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </div>
-
-                      {/* Desktop Top Meta */}
-                      <div className="hidden sm:flex items-center justify-between text-[11px] font-semibold text-zinc-500">
-                        <span>SKU: {product.sku}</span>
-                        <span>UK {product.sizeRange}</span>
-                      </div>
-
-                      <h3
-                        onClick={() => setQuickViewProduct(product)}
-                        className="font-bold text-xs sm:text-sm text-brand-ink leading-snug line-clamp-1 sm:line-clamp-2 cursor-pointer hover:text-brand-red transition-colors"
-                      >
-                        {product.name}
-                      </h3>
-
-                      {/* Mobile Compact Meta Line */}
-                      <p className="sm:hidden text-[11px] text-zinc-600">
-                        Available Sizes:{" "}
-                        <strong className="text-brand-ink">
-                          UK {product.sizeRange}
-                        </strong>
-                      </p>
-
-                      {/* Desktop Size Box */}
-                      <div className="hidden sm:flex text-xs text-zinc-600 bg-zinc-50 px-2.5 py-2 rounded-lg items-center justify-between">
-                        <span>Available Sizes</span>
-                        <span className="font-bold text-brand-ink">
-                          UK {product.sizeRange}
-                        </span>
-                      </div>
-
-                      <p className="hidden sm:block text-[11px] text-zinc-500 truncate">
-                        Colors: {product.colors.join(", ")}
-                      </p>
-                    </div>
-
-                    {/* Mobile Inline Action Row */}
-                    <div className="flex sm:hidden items-center gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        disabled={isOut}
-                        onClick={() => setQuickViewProduct(product)}
-                        className={`flex-1 py-2 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
-                          isOut
-                            ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                            : "bg-brand-red hover:bg-brand-red-dark text-white"
-                        }`}
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isOut ? "Out of Stock" : "Add to Cart"}</span>
-                      </button>
+                      {/* Desktop Quick View Button */}
                       <button
                         type="button"
                         onClick={() => setQuickViewProduct(product)}
-                        className="p-2 rounded-lg border border-zinc-200 text-zinc-600 hover:text-brand-red hover:border-brand-red shrink-0"
+                        className="hidden sm:flex absolute bottom-3 right-3 p-2.5 rounded-full bg-white/95 border border-zinc-200 text-zinc-700 hover:text-brand-red hover:border-brand-red shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="View Product Details"
                         aria-label={`Quick view ${product.name}`}
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-4 h-4" />
                       </button>
                     </div>
+
+                    {/* Details Area */}
+                    <div className="p-3 sm:p-4 flex-1 min-w-0 flex flex-col justify-between gap-2">
+                      <div className="space-y-1.5 sm:space-y-2">
+                        {/* Mobile Top Meta + Status */}
+                        <div className="flex sm:hidden items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded bg-brand-red text-white text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+                              {product.brand}
+                            </span>
+                            <span className="text-[11px] font-semibold text-zinc-500 truncate">
+                              {product.sku}
+                            </span>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.classes}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </div>
+
+                        {/* Desktop Top Meta */}
+                        <div className="hidden sm:flex items-center justify-between text-[11px] font-semibold text-zinc-500">
+                          <span>SKU: {product.sku}</span>
+                          <span>UK {product.sizeRange}</span>
+                        </div>
+
+                        <h3 className="font-bold text-xs sm:text-sm text-brand-ink leading-snug line-clamp-1 sm:line-clamp-2">
+                          {product.name}
+                        </h3>
+
+                        {/* Mobile Compact Meta Line */}
+                        <p className="sm:hidden text-[11px] text-zinc-600">
+                          Sizes:{" "}
+                          <strong className="text-brand-ink">
+                            UK {product.sizeRange}
+                          </strong>
+                        </p>
+                      </div>
+
+                      {/* Mobile Inline Expand Toggle */}
+                      <div className="flex sm:hidden items-center gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          disabled={isOut}
+                          onClick={() =>
+                            setExpandedMobileId(
+                              isMobileExpanded ? null : product.id
+                            )
+                          }
+                          className={`flex-1 py-2 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                            isOut
+                              ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
+                              : isMobileExpanded
+                              ? "bg-brand-ink text-white"
+                              : "bg-brand-red hover:bg-brand-red-dark text-white"
+                          }`}
+                        >
+                          <span>
+                            {isOut
+                              ? "Out of Stock"
+                              : isMobileExpanded
+                              ? "Hide Sizes"
+                              : "Select Sizes"}
+                          </span>
+                          {!isOut &&
+                            (isMobileExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                            ))}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQuickViewProduct(product)}
+                          className="p-2 rounded-lg border border-zinc-200 text-zinc-600 hover:text-brand-red hover:border-brand-red shrink-0"
+                          aria-label={`View details for ${product.name}`}
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Inline Color × Size Matrix: Always visible on Desktop, Expandable Inline on Mobile */}
+                  <div
+                    className={`${
+                      isMobileExpanded ? "block" : "hidden sm:block"
+                    } px-3.5 sm:px-4 pb-4`}
+                  >
+                    <InlineProductOrder product={product} isOut={isOut} />
                   </div>
                 </div>
+              );
+            })}
+          </div>
 
-                {/* Desktop Footer Action */}
-                <div className="hidden sm:block px-4 pb-4 pt-1">
-                  <button
-                    type="button"
-                    disabled={isOut}
-                    onClick={() => setQuickViewProduct(product)}
-                    className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors ${
-                      isOut
-                        ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
-                        : "bg-brand-red hover:bg-brand-red-dark text-white shadow-sm"
-                    }`}
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    {isOut ? "Out of Stock" : "Add to Cart"}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          {/* Server-Side Pagination Controls */}
+          {pagination.totalPages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => handlePageChange(page - 1)}
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-brand-ink hover:border-brand-red disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </button>
+
+              <span className="text-xs font-bold text-zinc-600">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => handlePageChange(page + 1)}
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-brand-ink hover:border-brand-red disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* Quick View Modal */}

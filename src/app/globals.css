@@ -21,6 +21,20 @@
   }
 }
 
+@keyframes pill-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-pill-float {
+  animation: pill-float 4.5s ease-in-out infinite;
+}
+
 /* Custom thin scrollbar for cart drawer */
 ::-webkit-scrollbar {
   width: 6px;

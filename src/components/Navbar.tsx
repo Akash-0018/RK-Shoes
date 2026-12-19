@@ -31,11 +31,11 @@ export default function Navbar() {
                 className="w-9 h-9 sm:w-10 sm:h-10 object-contain"
               />
             </div>
-            <div className="leading-tight truncate">
-              <span className="block font-extrabold text-base sm:text-lg tracking-tight text-white truncate">
+            <div className="leading-tight min-w-0">
+              <span className="block font-extrabold text-sm sm:text-lg tracking-tight text-white truncate">
                 RK SHOES
               </span>
-              <span className="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-red-100">
+              <span className="block text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider sm:tracking-widest text-red-100 truncate">
                 Walkaroo • VKC • Paragon
               </span>
             </div>
@@ -88,7 +88,7 @@ export default function Navbar() {
       {/* Mobile & Tablet Floating Bottom Glass Dock (< 1024px, Boothum-style) */}
       <nav
         aria-label="Mobile and tablet bottom navigation"
-        className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-red-400/40 bg-brand-red/95 px-2.5 py-2 text-white shadow-xl shadow-black/20 backdrop-blur-xl lg:hidden"
+        className="fixed bottom-3 left-1/2 z-40 flex w-[calc(100%-1rem)] max-w-md -translate-x-1/2 items-center justify-between gap-0.5 sm:gap-1 rounded-full border border-red-400/40 bg-brand-red/95 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-white shadow-xl shadow-black/20 backdrop-blur-xl lg:hidden"
       >
         {NAV_LINKS.map((link) => {
           const active = pathname === link.href;
@@ -97,7 +97,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1 rounded-full px-2 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap ${
                 active
                   ? "bg-white text-brand-red shadow-sm"
                   : "text-white/90 hover:bg-white/15"
@@ -113,10 +113,12 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white/95 hover:bg-white/15 whitespace-nowrap"
+            className="flex items-center justify-center gap-1 rounded-full px-2 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold text-white/95 hover:bg-white/15 whitespace-nowrap"
           >
             <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-            <span>Cart ({totalItemsCount})</span>
+            <span>
+              Cart{totalItemsCount > 0 ? ` (${totalItemsCount})` : ""}
+            </span>
           </button>
         )}
       </nav>
