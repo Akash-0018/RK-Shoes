@@ -108,7 +108,6 @@ export default function InlineProductOrder({
           <span className="font-bold uppercase tracking-wider text-zinc-500">
             2. Sizes &amp; Pairs ({activeColor})
           </span>
-          <span className="text-zinc-400">Skip unused</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -134,7 +133,7 @@ export default function InlineProductOrder({
                       ? "bg-brand-red text-white border-brand-red shadow-sm"
                       : "bg-white text-brand-ink border-zinc-300 hover:border-brand-red"
                   } disabled:opacity-50`}
-                  title={`Toggle UK Size ${size}`}
+                  title={`Toggle Size ${size}`}
                 >
                   {size}
                 </button>

@@ -213,7 +213,7 @@ export default function CartDrawer() {
                               key={sz}
                               className="px-2 py-0.5 rounded-md bg-zinc-100 text-[11px] font-semibold text-brand-ink"
                             >
-                              UK {sz}: <strong>{qty}</strong>
+                              {sz}: <strong>{qty}</strong>
                             </span>
                           ))}
                         </div>

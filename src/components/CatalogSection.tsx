@@ -358,7 +358,7 @@ export default function CatalogSection({
                         {/* Desktop Top Meta */}
                         <div className="hidden sm:flex items-center justify-between text-[11px] font-semibold text-zinc-500">
                           <span>SKU: {product.sku}</span>
-                          <span>UK {product.sizeRange}</span>
+                          <span> {product.sizeRange}</span>
                         </div>
 
                         <h3 className="font-bold text-xs sm:text-sm text-brand-ink leading-snug line-clamp-1 sm:line-clamp-2">
@@ -369,7 +369,7 @@ export default function CatalogSection({
                         <p className="sm:hidden text-[11px] text-zinc-600">
                           Sizes:{" "}
                           <strong className="text-brand-ink">
-                            UK {product.sizeRange}
+                             {product.sizeRange}
                           </strong>
                         </p>
                       </div>

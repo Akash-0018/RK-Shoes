@@ -135,10 +135,7 @@ export default function ProductQuickView({
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-brand-ink">
-                  Select Sizes &amp; Pairs (UK {product.sizeRange})
-                </span>
-                <span className="text-[11px] text-zinc-500">
-                  Skip unused sizes
+                  Select Sizes &amp; Pairs ({product.sizeRange})
                 </span>
               </div>
 
@@ -165,7 +162,7 @@ export default function ProductQuickView({
                             ? "bg-brand-red text-white border-brand-red shadow-sm"
                             : "bg-white text-brand-ink border-zinc-300 hover:border-brand-red"
                         } disabled:opacity-50`}
-                        title={`Toggle UK Size ${size}`}
+                        title={`Toggle Size ${size}`}
                       >
                         {size}
                       </button>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSql } from "@/lib/db";
 import { mapProductRow, ProductRow } from "@/lib/products";
+import { INITIAL_PRODUCTS } from "@/data/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,43 @@ export async function GET(req: NextRequest) {
       }
     );
   } catch (err) {
+    // Local-only fallback when Neon is unreachable behind corporate DNS (never runs in Vercel production/preview)
+    if (process.env.NODE_ENV === "development") {
+      const { searchParams } = req.nextUrl;
+      const brand = (searchParams.get("brand") || "").trim();
+      const category = (searchParams.get("category") || "").trim();
+      const q = (searchParams.get("q") || "").trim().toLowerCase();
+      const status = (searchParams.get("status") || "").trim();
+      const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+      const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || "24") || 24));
+
+      const filtered = INITIAL_PRODUCTS.filter((p) => {
+        if (brand && brand !== "All" && p.brand !== brand) return false;
+        if (category && category !== "All" && p.category !== category) return false;
+        if (status && status !== "All" && p.status !== status) return false;
+        if (
+          q &&
+          !p.sku.toLowerCase().includes(q) &&
+          !p.name.toLowerCase().includes(q) &&
+          !p.brand.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const totalCount = filtered.length;
+      const availableCount = filtered.filter((p) => p.status !== "OUT_OF_STOCK").length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+      const slice = filtered.slice((page - 1) * limit, page * limit);
+
+      return NextResponse.json({
+        products: slice,
+        pagination: { page, limit, totalCount, totalPages, availableCount },
+        localFallback: true,
+      });
+    }
+
     const message =
       err instanceof Error ? err.message : "Failed to fetch products";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -348,7 +348,7 @@ export default function AdminPage() {
                           {product.sku}
                         </span>
                         <span className="text-xs text-zinc-400">
-                          • UK {product.sizeRange}
+                          • {product.sizeRange}
                         </span>
                       </div>
                       <h3 className="font-bold text-sm text-brand-ink truncate mt-1">
@@ -477,7 +477,7 @@ export default function AdminPage() {
                           item.sizeQuantities || {}
                         )
                           .filter(([, q]) => q > 0)
-                          .map(([sz, q]) => `UK ${sz}: ${q}`)
+                          .map(([sz, q]) => `${sz}: ${q}`)
                           .join(" • ");
 
                         return (

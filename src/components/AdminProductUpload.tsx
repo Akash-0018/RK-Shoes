@@ -567,7 +567,7 @@ export default function AdminProductUpload() {
                           {item.brand} • {item.sku} — {item.name}
                         </p>
                         <p className="text-[11px] text-zinc-500">
-                          {item.images.length} image(s) • UK {item.sizeRange} •{" "}
+                          {item.images.length} image(s) • {item.sizeRange} •{" "}
                           {item.status}
                         </p>
                       </div>
