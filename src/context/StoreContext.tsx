@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { INITIAL_PRODUCTS } from "@/data/catalog";
+import { sumSizeQuantities } from "@/lib/sizes";
 import {
   CartItem,
   Order,
@@ -25,8 +26,15 @@ interface StoreContextValue {
   updateProductStatus: (productId: string, status: StockStatus) => void;
   addProduct: (product: Omit<Product, "id">) => Product;
   bulkAddProducts: (newProducts: Omit<Product, "id">[]) => number;
-  addToCart: (product: Product, selectedColor?: string, cartons?: number) => void;
-  updateCartons: (productId: string, selectedColor: string, cartons: number) => void;
+  addToCart: (
+    product: Product,
+    selectedColor: string,
+    sizeQuantities: Record<string, number>
+  ) => void;
+  addMultiColorToCart: (
+    product: Product,
+    colorSizeMap: Record<string, Record<string, number>>
+  ) => void;
   removeFromCart: (productId: string, selectedColor: string) => void;
   clearCart: () => void;
   placeOrder: (details: {
@@ -37,15 +45,15 @@ interface StoreContextValue {
     notes?: string;
   }) => Order;
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
-  totalCartons: number;
+  totalItemsCount: number;
   totalPairs: number;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
-const CART_STORAGE_KEY = "rk_shoes_poc_cart_v3";
+const CART_STORAGE_KEY = "rk_shoes_poc_cart_v4";
 const PRODUCTS_STORAGE_KEY = "rk_shoes_poc_products_v3";
-const ORDERS_STORAGE_KEY = "rk_shoes_poc_orders_v3";
+const ORDERS_STORAGE_KEY = "rk_shoes_poc_orders_v4";
 
 const SAMPLE_ORDERS: Order[] = [
   {
@@ -60,22 +68,19 @@ const SAMPLE_ORDERS: Order[] = [
         name: "Walkaroo Pro-Grip Velcro Sport Sandal",
         brand: "Walkaroo",
         selectedColor: "Black / Crimson",
-        cartons: 3,
-        packSize: 12,
-        totalPairs: 36,
+        sizeQuantities: { "6": 2, "7": 4, "8": 6, "9": 4, "10": 2 },
+        totalPairs: 18,
       },
       {
         sku: "PRG-1018",
         name: "Paragon Classic Solea Daily Hawaii",
         brand: "Paragon",
         selectedColor: "Red / Black",
-        cartons: 2,
-        packSize: 24,
-        totalPairs: 48,
+        sizeQuantities: { "7": 5, "8": 10, "9": 5 },
+        totalPairs: 20,
       },
     ],
-    totalCartons: 5,
-    totalPairs: 84,
+    totalPairs: 38,
     status: "PENDING",
     createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
   },
@@ -91,13 +96,11 @@ const SAMPLE_ORDERS: Order[] = [
         name: "VKC Pride Ultra-Light EVA Comfort Clog",
         brand: "VKC",
         selectedColor: "Pure White / Red",
-        cartons: 4,
-        packSize: 12,
-        totalPairs: 48,
+        sizeQuantities: { "6": 3, "8": 6, "9": 3 },
+        totalPairs: 12,
       },
     ],
-    totalCartons: 4,
-    totalPairs: 48,
+    totalPairs: 12,
     status: "PACKED",
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
   },
@@ -150,7 +153,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
     } catch {
-      // Ignore (e.g. if many large base64 images exceed quota)
+      // Ignore
     }
   }, [products, hydrated]);
 
@@ -187,46 +190,64 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return stamped.length;
   };
 
-  const addToCart = (
+  const mergeColorIntoCart = (
+    prev: CartItem[],
     product: Product,
-    selectedColor?: string,
-    cartons: number = 1
-  ) => {
-    const color = selectedColor || product.colors[0];
-    setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.product.id === product.id && item.selectedColor === color
-      );
-      if (existingIndex > -1) {
-        const next = [...prev];
-        next[existingIndex] = {
-          ...next[existingIndex],
-          cartons: next[existingIndex].cartons + cartons,
-        };
-        return next;
-      }
-      return [...prev, { product, cartons, selectedColor: color }];
+    selectedColor: string,
+    sizeQuantities: Record<string, number>
+  ): CartItem[] => {
+    const cleanQuantities: Record<string, number> = {};
+    Object.entries(sizeQuantities).forEach(([sz, qty]) => {
+      if (qty > 0) cleanQuantities[sz] = qty;
     });
-    setIsCartOpen(true);
+    if (Object.keys(cleanQuantities).length === 0) return prev;
+
+    const color = selectedColor || product.colors[0];
+    const existingIndex = prev.findIndex(
+      (item) =>
+        item.product.id === product.id && item.selectedColor === color
+    );
+    if (existingIndex > -1) {
+      const next = [...prev];
+      const merged: Record<string, number> = {
+        ...next[existingIndex].sizeQuantities,
+      };
+      Object.entries(cleanQuantities).forEach(([sz, qty]) => {
+        merged[sz] = (merged[sz] || 0) + qty;
+      });
+      next[existingIndex] = {
+        ...next[existingIndex],
+        sizeQuantities: merged,
+      };
+      return next;
+    }
+    return [
+      ...prev,
+      { product, selectedColor: color, sizeQuantities: cleanQuantities },
+    ];
   };
 
-  const updateCartons = (
-    productId: string,
+  const addToCart = (
+    product: Product,
     selectedColor: string,
-    cartons: number
+    sizeQuantities: Record<string, number>
   ) => {
-    if (cartons <= 0) {
-      removeFromCart(productId, selectedColor);
-      return;
-    }
     setCart((prev) =>
-      prev.map((item) =>
-        item.product.id === productId && item.selectedColor === selectedColor
-          ? { ...item, cartons }
-          : item
-      )
+      mergeColorIntoCart(prev, product, selectedColor, sizeQuantities)
     );
+  };
+
+  const addMultiColorToCart = (
+    product: Product,
+    colorSizeMap: Record<string, Record<string, number>>
+  ) => {
+    setCart((prev) => {
+      let next = prev;
+      Object.entries(colorSizeMap).forEach(([color, sizeQuantities]) => {
+        next = mergeColorIntoCart(next, product, color, sizeQuantities);
+      });
+      return next;
+    });
   };
 
   const removeFromCart = (productId: string, selectedColor: string) => {
@@ -258,9 +279,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       name: item.product.name,
       brand: item.product.brand,
       selectedColor: item.selectedColor,
-      cartons: item.cartons,
-      packSize: item.product.packSize,
-      totalPairs: item.cartons * item.product.packSize,
+      sizeQuantities: item.sizeQuantities,
+      totalPairs: sumSizeQuantities(item.sizeQuantities),
     }));
 
     const newOrder: Order = {
@@ -271,7 +291,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       city: city.trim() || "Not provided",
       notes: notes?.trim() || undefined,
       items: orderItems,
-      totalCartons: orderItems.reduce((sum, i) => sum + i.cartons, 0),
       totalPairs: orderItems.reduce((sum, i) => sum + i.totalPairs, 0),
       status: "PENDING",
       createdAt: new Date().toISOString(),
@@ -288,14 +307,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const { totalCartons, totalPairs } = useMemo(() => {
+  const { totalItemsCount, totalPairs } = useMemo(() => {
     return cart.reduce(
       (acc, item) => {
-        acc.totalCartons += item.cartons;
-        acc.totalPairs += item.cartons * item.product.packSize;
+        acc.totalItemsCount += 1;
+        acc.totalPairs += sumSizeQuantities(item.sizeQuantities);
         return acc;
       },
-      { totalCartons: 0, totalPairs: 0 }
+      { totalItemsCount: 0, totalPairs: 0 }
     );
   }, [cart]);
 
@@ -311,12 +330,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         addProduct,
         bulkAddProducts,
         addToCart,
-        updateCartons,
+        addMultiColorToCart,
         removeFromCart,
         clearCart,
         placeOrder,
         updateOrderStatus,
-        totalCartons,
+        totalItemsCount,
         totalPairs,
       }}
     >

@@ -18,8 +18,6 @@ import { useStore } from "@/context/StoreContext";
 import { BrandName, OrderStatus, StockStatus } from "@/types/catalog";
 import AdminProductUpload from "@/components/AdminProductUpload";
 
-const ADMIN_AUTH_KEY = "rk_shoes_admin_authed_v1";
-
 const STOCK_OPTIONS: { value: StockStatus; label: string }[] = [
   { value: "AVAILABLE", label: "Available" },
   { value: "LOW_STOCK", label: "Low Stock" },
@@ -56,49 +54,58 @@ export default function AdminPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"stock" | "orders">("stock");
   const [searchQuery, setSearchQuery] = useState("");
   const [brandFilter, setBrandFilter] = useState<"All" | BrandName>("All");
 
   useEffect(() => {
-    try {
-      const authed = sessionStorage.getItem(ADMIN_AUTH_KEY) === "true";
-      setIsAuthed(authed);
-    } catch {
-      // Ignore
-    } finally {
-      setCheckingAuth(false);
-    }
+    let active = true;
+    fetch("/api/auth/me")
+      .then((res) => {
+        if (active) setIsAuthed(res.ok);
+      })
+      .catch(() => {
+        if (active) setIsAuthed(false);
+      })
+      .finally(() => {
+        if (active) setCheckingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      username.trim().toLowerCase() === "admin@rkfootwear.in" &&
-      password === "admin123"
-    ) {
-      setIsAuthed(true);
-      setLoginError("");
-      try {
-        sessionStorage.setItem(ADMIN_AUTH_KEY, "true");
-      } catch {
-        // Ignore
+    setLoginError("");
+    setIsLoggingIn(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: username, password }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setLoginError(data.error || "Invalid email or password.");
+        return;
       }
-    } else {
-      setLoginError("Invalid credentials. Use the demo credentials below.");
+      setIsAuthed(true);
+      setPassword("");
+    } catch {
+      setLoginError("Unable to sign in. Please try again.");
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     setIsAuthed(false);
     setUsername("");
     setPassword("");
-    try {
-      sessionStorage.removeItem(ADMIN_AUTH_KEY);
-    } catch {
-      // Ignore
-    }
   };
 
   const filteredProducts = useMemo(() => {
@@ -186,21 +193,12 @@ export default function AdminPage() {
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white font-bold text-sm shadow-sm transition-colors"
+              disabled={isLoggingIn}
+              className="w-full py-3 rounded-xl bg-brand-red hover:bg-brand-red-dark disabled:opacity-60 text-white font-bold text-sm shadow-sm transition-colors"
             >
-              Sign In to Admin Desk
+              {isLoggingIn ? "Signing In..." : "Sign In to Admin Desk"}
             </button>
           </form>
-
-          <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-600 space-y-1">
-            <p className="font-bold text-brand-ink">POC Demo Credentials:</p>
-            <p>
-              Email: <code className="font-semibold">admin@rkfootwear.in</code>
-            </p>
-            <p>
-              Password: <code className="font-semibold">admin123</code>
-            </p>
-          </div>
         </div>
       </div>
     );
@@ -350,7 +348,7 @@ export default function AdminPage() {
                           {product.sku}
                         </span>
                         <span className="text-xs text-zinc-400">
-                          • {product.packSize} pairs/ctn
+                          • {product.sizeRange}
                         </span>
                       </div>
                       <h3 className="font-bold text-sm text-brand-ink truncate mt-1">
@@ -474,35 +472,46 @@ export default function AdminPage() {
 
                     {/* Items List */}
                     <div className="space-y-2">
-                      {order.items.map((item, idx) => (
-                        <div
-                          key={`${order.id}-${item.sku}-${idx}`}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-zinc-50 px-3 py-2.5 rounded-xl"
-                        >
-                          <div>
-                            <span className="font-bold text-brand-red">
-                              {item.sku}
-                            </span>{" "}
-                            <span className="font-semibold text-brand-ink">
-                              — {item.name}
-                            </span>{" "}
-                            <span className="text-zinc-500">
-                              ({item.selectedColor})
-                            </span>
+                      {order.items.map((item, idx) => {
+                        const sizesText = Object.entries(
+                          item.sizeQuantities || {}
+                        )
+                          .filter(([, q]) => q > 0)
+                          .map(([sz, q]) => `${sz}: ${q}`)
+                          .join(" • ");
+
+                        return (
+                          <div
+                            key={`${order.id}-${item.sku}-${idx}`}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs bg-zinc-50 px-3 py-2.5 rounded-xl"
+                          >
+                            <div>
+                              <span className="font-bold text-brand-red">
+                                {item.sku}
+                              </span>{" "}
+                              <span className="font-semibold text-brand-ink">
+                                — {item.name}
+                              </span>{" "}
+                              <span className="text-zinc-500">
+                                ({item.selectedColor})
+                              </span>
+                              {sizesText && (
+                                <p className="text-[11px] text-zinc-600 mt-0.5">
+                                  {sizesText}
+                                </p>
+                              )}
+                            </div>
+                            <div className="font-bold text-brand-ink shrink-0">
+                              {item.totalPairs} pairs
+                            </div>
                           </div>
-                          <div className="font-bold text-brand-ink shrink-0">
-                            {item.cartons} carton{item.cartons > 1 ? "s" : ""} (
-                            {item.totalPairs} pairs)
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <div className="flex items-center justify-between pt-1 text-xs sm:text-sm font-bold text-brand-ink">
                       <span>Order Total</span>
-                      <span>
-                        {order.totalCartons} Cartons ({order.totalPairs} Pairs)
-                      </span>
+                      <span>{order.totalPairs} Pairs</span>
                     </div>
                   </div>
                 );

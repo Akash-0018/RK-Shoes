@@ -11,8 +11,10 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import {
   BrandName,
   CategoryName,
@@ -74,12 +76,12 @@ export default function AdminProductUpload() {
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<CategoryName>("Men's Sandals");
-  const [packSize, setPackSize] = useState(12);
   const [sizeRange, setSizeRange] = useState("6 - 10");
   const [colorsInput, setColorsInput] = useState("Black / Red");
   const [status, setStatus] = useState<StockStatus>("AVAILABLE");
   const [description, setDescription] = useState("");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
 
   // Bulk Upload State
   const [parsedPreview, setParsedPreview] = useState<Omit<Product, "id">[]>(
@@ -92,9 +94,22 @@ export default function AdminProductUpload() {
   ) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    const dataUrls = await Promise.all(files.map(readFileAsDataURL));
-    setUploadedImages((prev) => [...prev, ...dataUrls]);
-    e.target.value = "";
+
+    setErrorMsg("");
+    setIsUploadingImages(true);
+    try {
+      const urls = await Promise.all(files.map(uploadImageToCloudinary));
+      setUploadedImages((prev) => [...prev, ...urls]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Image upload to Cloudinary failed."
+      );
+    } finally {
+      setIsUploadingImages(false);
+      e.target.value = "";
+    }
   };
 
   const handleSingleSubmit = (e: React.FormEvent) => {
@@ -117,14 +132,14 @@ export default function AdminProductUpload() {
       name: name.trim(),
       brand,
       category,
-      packSize: Number(packSize) || 12,
+      packSize: 1,
       sizeRange: sizeRange.trim() || "6 - 10",
       colors: colors.length > 0 ? colors : ["Standard"],
       status,
       images: combinedImages,
       isNewArrival: true,
       description:
-        description.trim() || `${brand} ${name.trim()} wholesale carton.`,
+        description.trim() || `${brand} ${name.trim()} wholesale footwear.`,
     });
 
     setSuccessMsg(
@@ -183,14 +198,14 @@ export default function AdminProductUpload() {
             name: String(r.name || r.Name || "Footwear Item").trim(),
             brand: normalizeBrand(r.brand || r.Brand),
             category: normalizeCategory(r.category || r.Category),
-            packSize: Number(r.packSize || r.PackSize || 12) || 12,
+            packSize: 1,
             sizeRange: String(r.sizeRange || r.SizeRange || "6 - 10").trim(),
             colors: rawColors.length > 0 ? rawColors : ["Standard"],
             status: normalizeStatus(r.status || r.Status),
             images: resolvedImages,
             isNewArrival: true,
             description: String(
-              r.description || r.Description || "Wholesale footwear carton."
+              r.description || r.Description || "Wholesale footwear item."
             ).trim(),
           };
         });
@@ -360,29 +375,17 @@ export default function AdminProductUpload() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-brand-ink mb-1">
-                Pack Size (Pairs/Carton) *
-              </label>
-              <input
-                type="number"
-                min={1}
-                required
-                value={packSize}
-                onChange={(e) => setPackSize(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-brand-ink mb-1">
-                Size Range
+                Available Size Range *
               </label>
               <input
                 type="text"
+                required
                 value={sizeRange}
                 onChange={(e) => setSizeRange(e.target.value)}
-                placeholder="6 - 10"
+                placeholder="e.g. 6 - 10 or 6, 7, 8, 9"
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
               />
             </div>
@@ -406,13 +409,29 @@ export default function AdminProductUpload() {
               <span className="text-xs font-bold text-brand-ink">
                 Product Images (Multiple Supported)
               </span>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 hover:border-brand-red text-xs font-bold text-brand-ink cursor-pointer w-fit">
-                <ImagePlus className="w-3.5 h-3.5 text-brand-red" />
-                Upload Photos
+              <label
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 hover:border-brand-red text-xs font-bold text-brand-ink w-fit ${
+                  isUploadingImages
+                    ? "opacity-60 cursor-wait"
+                    : "cursor-pointer"
+                }`}
+              >
+                {isUploadingImages ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 text-brand-red animate-spin" />
+                    Uploading to Cloudinary...
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus className="w-3.5 h-3.5 text-brand-red" />
+                    Upload Photos
+                  </>
+                )}
                 <input
                   type="file"
                   accept="image/*"
                   multiple
+                  disabled={isUploadingImages}
                   onChange={handleSingleImagesUpload}
                   className="hidden"
                 />
@@ -464,7 +483,8 @@ export default function AdminProductUpload() {
 
           <button
             type="submit"
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white text-sm font-bold shadow-sm transition-colors"
+            disabled={isUploadingImages}
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-dark disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors"
           >
             Add Product to Catalog
           </button>
@@ -547,8 +567,8 @@ export default function AdminProductUpload() {
                           {item.brand} • {item.sku} — {item.name}
                         </p>
                         <p className="text-[11px] text-zinc-500">
-                          {item.images.length} image(s) • {item.packSize}{" "}
-                          pairs/ctn • {item.status}
+                          {item.images.length} image(s) • {item.sizeRange} •{" "}
+                          {item.status}
                         </p>
                       </div>
                     </div>

@@ -17,7 +17,7 @@ export interface Product {
   category: CategoryName;
   mrp?: number;
   wholesalePrice?: number;
-  packSize: number; // pairs per carton/set
+  packSize?: number;
   sizeRange: string;
   colors: string[];
   status: StockStatus;
@@ -29,8 +29,8 @@ export interface Product {
 
 export interface CartItem {
   product: Product;
-  cartons: number; // number of cartons/sets
   selectedColor: string;
+  sizeQuantities: Record<string, number>;
 }
 
 export type OrderStatus = "PENDING" | "PACKED" | "DISPATCHED";
@@ -40,8 +40,7 @@ export interface OrderItem {
   name: string;
   brand: BrandName;
   selectedColor: string;
-  cartons: number;
-  packSize: number;
+  sizeQuantities: Record<string, number>;
   totalPairs: number;
 }
 
@@ -53,7 +52,6 @@ export interface Order {
   city: string;
   notes?: string;
   items: OrderItem[];
-  totalCartons: number;
   totalPairs: number;
   status: OrderStatus;
   createdAt: string;
