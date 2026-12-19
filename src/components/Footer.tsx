@@ -4,44 +4,58 @@ import { Phone, Mail, MapPin } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="bg-white border-t border-zinc-200 mt-16">
-      <div className="h-1 w-full bg-brand-red" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer className="mt-16 bg-brand-red text-white rounded-t-3xl sm:rounded-t-[2.5rem] overflow-hidden shadow-[0_-10px_40px_-15px_rgba(211,18,42,0.35)]">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 sm:pt-14 pb-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10">
+          {/* Brand Summary */}
           <div className="md:col-span-2 space-y-3">
             <div className="flex items-center gap-3">
-              <img
-                src="/images/rk-shoes-logo.png"
-                alt="RK Shoes Logo"
-                className="w-11 h-11 object-contain shrink-0"
-              />
-              <span className="font-extrabold text-lg text-brand-ink">
-                RK SHOES
-              </span>
+              <div className="bg-white rounded-full p-1.5 shadow-sm shrink-0 overflow-hidden">
+                <img
+                  src="/images/rk-shoes-logo.png"
+                  alt="RK Shoes Logo"
+                  className="w-10 h-10 object-contain"
+                />
+              </div>
+              <div>
+                <span className="block font-extrabold text-xl tracking-tight text-white">
+                  RK SHOES
+                </span>
+                <span className="block text-[11px] font-semibold uppercase tracking-widest text-red-100">
+                  Serving Retail Partners Since 2016
+                </span>
+              </div>
             </div>
-            <p className="text-sm text-zinc-600 max-w-md leading-relaxed">
+            <p className="text-sm text-red-100/95 max-w-md leading-relaxed">
               Authorized B2B wholesale distribution partner for{" "}
-              <strong className="text-brand-ink">Walkaroo</strong>,{" "}
-              <strong className="text-brand-ink">VKC</strong>, and{" "}
-              <strong className="text-brand-ink">Paragon</strong>. Live stock
-              visibility and instant carton ordering for retail partners.
+              <strong className="text-white">Walkaroo</strong>,{" "}
+              <strong className="text-white">VKC</strong>, and{" "}
+              <strong className="text-white">Paragon</strong>. Live stock
+              availability and size-wise ordering for retail counters.
             </p>
           </div>
 
+          {/* Quick Links */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-              Quick Links
-            </h3>
-            <ul className="space-y-2 text-sm font-medium text-zinc-700">
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-widest text-white">
+                Quick Links
+              </h3>
+              <span
+                className="block mt-1.5 w-8 h-0.5 bg-white/85 rounded-full"
+                aria-hidden="true"
+              />
+            </div>
+            <ul className="space-y-2.5 text-sm font-medium text-white/90">
               <li>
-                <Link href="/" className="hover:text-brand-red transition-colors">
+                <Link href="/" className="hover:text-white hover:underline transition-colors">
                   Live Stock Catalog
                 </Link>
               </li>
               <li>
                 <Link
                   href="/about"
-                  className="hover:text-brand-red transition-colors"
+                  className="hover:text-white hover:underline transition-colors"
                 >
                   About Us
                 </Link>
@@ -49,36 +63,44 @@ export default function Footer() {
               <li>
                 <Link
                   href="/contact"
-                  className="hover:text-brand-red transition-colors"
+                  className="hover:text-white hover:underline transition-colors"
                 >
-                  Contact &amp; Dealer Enquiry
+                  Contact Us
                 </Link>
               </li>
             </ul>
           </div>
 
+          {/* Wholesale Desk */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-              Wholesale Desk
-            </h3>
-            <ul className="space-y-2.5 text-sm text-zinc-600">
-              <li className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-brand-red shrink-0" />
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-widest text-white">
+                Wholesale Desk
+              </h3>
+              <span
+                className="block mt-1.5 w-8 h-0.5 bg-white/85 rounded-full"
+                aria-hidden="true"
+              />
+            </div>
+            <ul className="space-y-2.5 text-sm text-red-50">
+              <li className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-white shrink-0" />
                 <span>+91 98765 43210</span>
               </li>
-              <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-brand-red shrink-0" />
+              <li className="flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-white shrink-0" />
                 <span>orders@rkfootwear.in</span>
               </li>
-              <li className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-brand-red shrink-0 mt-0.5" />
+              <li className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-white shrink-0 mt-0.5" />
                 <span>Wholesale Footwear Market, Main Hub</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+        {/* Divider & Copyright */}
+        <div className="pt-6 border-t border-white/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-red-100">
           <p>
             © {new Date().getFullYear()} RK Shoes. All rights reserved.
           </p>
@@ -86,13 +108,23 @@ export default function Footer() {
             <span>Partner Catalog &amp; Order Portal</span>
             <Link
               href="/admin"
-              className="text-zinc-400 hover:text-zinc-600 transition-colors"
+              className="text-red-200/80 hover:text-white transition-colors"
               title="Staff Portal"
             >
               • Staff
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Full-Width Shiny Faded-Bottom Watermark */}
+      <div
+        aria-hidden="true"
+        className="w-full px-2 sm:px-6 pb-2 sm:pb-4 overflow-hidden select-none text-center"
+      >
+        <span className="block font-display font-extrabold uppercase tracking-[0.04em] leading-[0.82] text-[18.5vw] sm:text-[15.5vw] whitespace-nowrap bg-gradient-to-b from-white/35 via-white/15 to-transparent bg-clip-text text-transparent">
+          RK SHOES
+        </span>
       </div>
     </footer>
   );

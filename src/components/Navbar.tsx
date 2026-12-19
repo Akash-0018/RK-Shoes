@@ -19,64 +19,109 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Top Sticky Red Navbar (Emergere-style on Desktop, Clean Header on Mobile/Tablet) */}
-      <header className="sticky top-0 z-40 w-full bg-brand-red text-white shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 group min-w-0">
-            <div className="bg-white rounded-xl p-1 shadow-sm shrink-0">
+      {/* Mobile & Tablet Top Sticky Red Bar (< 1024px) */}
+      <header className="sticky top-0 z-40 w-full bg-brand-red text-white shadow-md lg:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 group min-w-0">
+            <div className="bg-white rounded-full p-1.5 shadow-sm shrink-0 overflow-hidden">
               <img
                 src="/images/rk-shoes-logo.png"
                 alt="RK Shoes Logo"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain"
+                className="w-10 h-10 object-contain"
               />
             </div>
             <div className="leading-tight min-w-0">
-              <span className="block font-extrabold text-sm sm:text-lg tracking-tight text-white truncate">
+              <span className="block font-extrabold text-base sm:text-lg tracking-tight text-white truncate">
                 RK SHOES
               </span>
-              <span className="block text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider sm:tracking-widest text-red-100 truncate">
+              <span className="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-red-100 truncate">
                 Walkaroo • VKC • Paragon
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links (System View >= 1024px) */}
-          <nav className="hidden lg:flex items-center gap-2">
+          {!isAdminRoute && (
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white hover:bg-red-50 text-brand-red font-bold text-xs shadow-sm transition-colors shrink-0"
+            >
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Order Cart</span>
+              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-brand-red text-white text-xs font-extrabold">
+                {totalItemsCount}
+              </span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Desktop / System View: Design 1 — Seamless Two-Tone Floating Bar (>= 1024px) */}
+      <header className="hidden lg:block sticky top-3 z-40 w-full px-6">
+        <div className="max-w-7xl mx-auto rounded-full bg-brand-red shadow-xl shadow-brand-red/20 border border-red-400/30 flex items-center justify-between overflow-hidden p-1.5">
+          {/* Left: Circular Logo + White Wordmark on Red Bar */}
+          <Link
+            href="/"
+            className="flex items-center gap-3 text-white pl-1.5 pr-4 py-0.5 hover:opacity-95 transition-opacity shrink-0"
+          >
+            <div className="bg-white rounded-full p-1.5 shadow-sm shrink-0 overflow-hidden">
+              <img
+                src="/images/rk-shoes-logo.png"
+                alt="RK Shoes Logo"
+                className="w-11 h-11 object-contain"
+              />
+            </div>
+            <div className="leading-tight">
+              <span className="block font-extrabold text-lg xl:text-xl tracking-tight text-white">
+                RK SHOES
+              </span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-red-100">
+                Walkaroo • VKC • Paragon
+              </span>
+            </div>
+          </Link>
+
+          {/* Center: White Nav Links on Crimson Bar */}
+          <nav
+            aria-label="Primary Navigation"
+            className="flex items-center gap-1.5"
+          >
             {NAV_LINKS.map((link) => {
               const active = pathname === link.href;
+              const Icon = link.icon;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-4 py-2 rounded-full text-sm font-bold transition-colors ${
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all ${
                     active
                       ? "bg-white text-brand-red shadow-sm"
-                      : "text-white/90 hover:bg-white/15 hover:text-white"
+                      : "text-white/95 hover:bg-white/15 hover:text-white"
                   }`}
                 >
-                  {link.label}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{link.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Action (Order Cart, hidden on /admin) */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Order Cart Pill (hidden on /admin) */}
+          <div className="pr-1 min-w-[140px] flex justify-end shrink-0">
             {!isAdminRoute && (
               <button
                 type="button"
                 onClick={() => setIsCartOpen(true)}
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-white hover:bg-red-50 text-brand-red font-bold text-xs sm:text-sm shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-red-50 text-brand-red font-bold text-sm shadow-sm transition-colors"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">Order Cart</span>
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-brand-red text-white text-xs font-extrabold">
+                <span>Order Cart</span>
+                <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full bg-brand-red text-white text-xs font-extrabold">
                   {totalItemsCount}
                 </span>
                 {totalPairs > 0 && (
-                  <span className="hidden xl:inline text-xs text-zinc-600 font-semibold">
-                    ({totalPairs} pairs)
+                  <span className="text-xs text-zinc-600 font-semibold">
+                    ({totalPairs})
                   </span>
                 )}
               </button>
