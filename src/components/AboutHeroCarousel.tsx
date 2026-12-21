@@ -113,6 +113,8 @@ export default function AboutHeroCarousel() {
                 <img
                   src={slide.src}
                   alt={slide.alt}
+                  loading="eager"
+                  decoding="async"
                   className={`${slide.imgClass} drop-shadow-2xl transition-transform duration-500 ease-out ${
                     i === index
                       ? "group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
