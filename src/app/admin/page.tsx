@@ -13,6 +13,7 @@ import {
   Phone,
   Mail,
   MapPin,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import { BrandName, Order, OrderStatus, Product, StockStatus } from "@/types/catalog";
@@ -24,6 +25,8 @@ import {
   updateProduct,
 } from "@/services/adminService";
 import AdminProductUpload from "@/components/AdminProductUpload";
+import AdminEditProductModal from "@/components/AdminEditProductModal";
+import BrandLoader from "@/components/BrandLoader";
 
 const STOCK_OPTIONS: { value: StockStatus; label: string }[] = [
   { value: "AVAILABLE", label: "Available" },
@@ -69,6 +72,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<"stock" | "orders">("stock");
   const [searchQuery, setSearchQuery] = useState("");
   const [brandFilter, setBrandFilter] = useState<"All" | BrandName>("All");
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -122,8 +126,13 @@ export default function AdminPage() {
     setLoadingProducts(true);
     setAdminError("");
     try {
-      const data = await fetchProducts({ page: 1, limit: 100 });
-      setProducts(data.products);
+      const first = await fetchProducts({ page: 1, limit: 100 });
+      let all = [...first.products];
+      for (let p = 2; p <= first.pagination.totalPages; p++) {
+        const next = await fetchProducts({ page: p, limit: 100 });
+        all = all.concat(next.products);
+      }
+      setProducts(all);
     } catch (err) {
       setAdminError(
         err instanceof Error ? err.message : "Failed to load products."
@@ -226,11 +235,7 @@ export default function AdminPage() {
   }, [products, orders]);
 
   if (checkingAuth) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center text-sm text-zinc-500">
-        Loading admin portal...
-      </div>
-    );
+    return <BrandLoader label="Checking admin session..." fullScreen />;
   }
 
   if (!isAuthed) {
@@ -428,8 +433,8 @@ export default function AdminPage() {
             {/* Responsive Product Status List */}
             <div className="space-y-3">
               {loadingProducts && products.length === 0 ? (
-                <div className="bg-white p-8 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">
-                  Loading products from database...
+                <div className="bg-white rounded-2xl border border-zinc-200">
+                  <BrandLoader label="Loading all products from database..." />
                 </div>
               ) : filteredProducts.map((product) => (
                 <div
@@ -497,6 +502,16 @@ export default function AdminPage() {
                         );
                       })}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditingProduct(product)}
+                      className="p-2.5 rounded-xl border border-zinc-200 text-zinc-500 hover:text-brand-ink hover:border-zinc-300 hover:bg-zinc-100 transition-colors shrink-0"
+                      title={`Edit ${product.sku}`}
+                      aria-label={`Edit ${product.name}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
 
                     <button
                       type="button"
@@ -646,6 +661,18 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+
+      {editingProduct && (
+        <AdminEditProductModal
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSaved={(updated) => {
+            setProducts((prev) =>
+              prev.map((p) => (p.id === updated.id ? updated : p))
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -85,15 +85,18 @@ export default function Footer() {
             <ul className="space-y-2.5 text-sm text-red-50">
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-white shrink-0" />
-                <span>+91 98765 43210</span>
+                <span>08614056044 / 8247431170</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-white shrink-0" />
-                <span>orders@rkfootwear.in</span>
+                <span className="break-all">rkshoecompanynlr.01@gmail.com</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-white shrink-0 mt-0.5" />
-                <span>Wholesale Footwear Market, Main Hub</span>
+                <span>
+                  17/56/1, Shop No 1, Yedlavari Street, Sivapriya Back Side,
+                  Nellore, Andhra Pradesh
+                </span>
               </li>
             </ul>
           </div>
@@ -102,7 +105,7 @@ export default function Footer() {
         {/* Divider & Copyright */}
         <div className="pt-6 border-t border-white/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-red-100">
           <p>
-            © {new Date().getFullYear()} RK Shoes. All rights reserved.
+            © {new Date().getFullYear()} RK Shoe Company. All rights reserved.
           </p>
           <div className="flex items-center gap-3">
             <span>Partner Catalog &amp; Order Portal</span>

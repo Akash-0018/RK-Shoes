@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS products (
   pack_size INTEGER NOT NULL DEFAULT 1,
   size_range VARCHAR(32) NOT NULL DEFAULT '6 - 10',
   colors TEXT[] NOT NULL DEFAULT ARRAY['Standard']::TEXT[],
+  stock_matrix JSONB NOT NULL DEFAULT '{}'::jsonb,
   status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE'
     CHECK (status IN ('AVAILABLE', 'LOW_STOCK', 'OUT_OF_STOCK')),
   images TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],

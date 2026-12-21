@@ -244,7 +244,8 @@ export default function ContactPage() {
                 <div>
                   <p className="font-bold text-brand-ink">Main Godown</p>
                   <p className="text-xs text-zinc-600 mt-0.5">
-                    Plot 42, Wholesale Footwear Market, Industrial Estate Road
+                    17/56/1, Shop No 1, Yedlavari Street, Sivapriya Back Side,
+                    Nellore, Andhra Pradesh
                   </p>
                 </div>
               </div>
@@ -255,7 +256,9 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="font-bold text-brand-ink">Order &amp; Billing Desk</p>
-                  <p className="text-xs text-zinc-600 mt-0.5">+91 98765 43210</p>
+                  <p className="text-xs text-zinc-600 mt-0.5">
+                    08614056044, 8247431170
+                  </p>
                 </div>
               </div>
 
@@ -265,8 +268,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="font-bold text-brand-ink">Email</p>
-                  <p className="text-xs text-zinc-600 mt-0.5">
-                    orders@rkfootwear.in
+                  <p className="text-xs text-zinc-600 mt-0.5 break-all">
+                    rkshoecompanynlr.01@gmail.com
                   </p>
                 </div>
               </div>
@@ -286,7 +289,7 @@ export default function ContactPage() {
 
             <div className="pt-3 border-t border-zinc-200">
               <a
-                href="https://wa.me/919876543210?text=Hello%20RK%20Footwear%2C%20I%20would%20like%20to%20enquire%20about%20wholesale%20cartons."
+                href="https://wa.me/918247431170?text=Hello%20RK%20Shoe%20Company%2C%20I%20would%20like%20to%20enquire%20about%20wholesale%20footwear%20orders."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full py-3 px-4 rounded-xl bg-white border border-zinc-300 hover:border-brand-ink text-brand-ink font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"

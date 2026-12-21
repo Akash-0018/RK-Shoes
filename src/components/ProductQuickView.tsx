@@ -24,6 +24,7 @@ export default function ProductQuickView({
 }: ProductQuickViewProps) {
   const { addToCart } = useStore();
   const [selectedColor, setSelectedColor] = useState<string>("");
+  const [colorImageKey, setColorImageKey] = useState(0);
   const [sizeQuantities, setSizeQuantities] = useState<Record<string, number>>(
     {}
   );
@@ -91,6 +92,8 @@ export default function ProductQuickView({
               images={product.images}
               alt={product.name}
               isMuted={isOut}
+              activeIndex={Math.max(0, product.colors.indexOf(activeColor))}
+              interactionKey={colorImageKey}
             />
           </div>
         </div>
@@ -133,7 +136,10 @@ export default function ProductQuickView({
                     <button
                       key={c}
                       type="button"
-                      onClick={() => setSelectedColor(c)}
+                      onClick={() => {
+                        setSelectedColor(c);
+                        setColorImageKey((k) => k + 1);
+                      }}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                         selected
                           ? "border-brand-red bg-brand-red-light text-brand-red"
@@ -158,13 +164,18 @@ export default function ProductQuickView({
 
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {sizes.map((size) => {
-                  const qty = sizeQuantities[size] || 0;
+                  const sizeAvail =
+                    !isOut &&
+                    product.stockMatrix?.[activeColor]?.[size] !== false;
+                  const qty = sizeAvail ? sizeQuantities[size] || 0 : 0;
                   const isActive = qty > 0;
                   return (
                     <div
                       key={size}
                       className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-colors ${
-                        isActive
+                        !sizeAvail
+                          ? "border-zinc-200 bg-zinc-100/70 opacity-60"
+                          : isActive
                           ? "border-brand-red bg-brand-red-light/40"
                           : "border-zinc-200 bg-zinc-50/70"
                       }`}
@@ -172,14 +183,20 @@ export default function ProductQuickView({
                       {/* Size Circle */}
                       <button
                         type="button"
-                        disabled={isOut}
+                        disabled={!sizeAvail}
                         onClick={() => toggleSizeCircle(size)}
                         className={`w-10 h-10 rounded-full text-xs font-extrabold flex items-center justify-center border transition-all ${
-                          isActive
+                          !sizeAvail
+                            ? "bg-zinc-200 text-zinc-400 border-zinc-300 line-through cursor-not-allowed"
+                            : isActive
                             ? "bg-brand-red text-white border-brand-red shadow-sm"
                             : "bg-white text-brand-ink border-zinc-300 hover:border-brand-red"
-                        } disabled:opacity-50`}
-                        title={`Toggle Size ${size}`}
+                        }`}
+                        title={
+                          sizeAvail
+                            ? `Toggle Size ${size}`
+                            : `Size ${size} Out of Stock`
+                        }
                       >
                         {size}
                       </button>
@@ -188,7 +205,7 @@ export default function ProductQuickView({
                       <div className="flex items-center gap-0.5">
                         <button
                           type="button"
-                          disabled={isOut || qty === 0}
+                          disabled={!sizeAvail || qty === 0}
                           onClick={() => setSizeQty(size, qty - 1)}
                           className="w-5 h-6 rounded flex items-center justify-center text-zinc-600 hover:bg-zinc-200 disabled:opacity-30"
                           aria-label={`Decrease pairs for size ${size}`}
@@ -198,17 +215,17 @@ export default function ProductQuickView({
                         <input
                           type="number"
                           min={0}
-                          disabled={isOut}
+                          disabled={!sizeAvail}
                           value={qty}
                           onChange={(e) =>
                             setSizeQty(size, Number(e.target.value) || 0)
                           }
-                          className="w-8 text-center text-xs font-bold bg-white border border-zinc-200 rounded py-0.5 focus:outline-none focus:border-brand-red"
+                          className="w-8 text-center text-xs font-bold bg-white border border-zinc-200 rounded py-0.5 focus:outline-none focus:border-brand-red disabled:text-zinc-400"
                           aria-label={`Pairs for size ${size}`}
                         />
                         <button
                           type="button"
-                          disabled={isOut}
+                          disabled={!sizeAvail}
                           onClick={() => setSizeQty(size, qty + 1)}
                           className="w-5 h-6 rounded flex items-center justify-center text-zinc-600 hover:bg-zinc-200 disabled:opacity-30"
                           aria-label={`Increase pairs for size ${size}`}

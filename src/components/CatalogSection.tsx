@@ -23,6 +23,7 @@ import { fetchProducts } from "@/services/productService";
 import ProductQuickView from "./ProductQuickView";
 import ProductImageCarousel from "./ProductImageCarousel";
 import InlineProductOrder from "./InlineProductOrder";
+import BrandLoader from "./BrandLoader";
 
 const BRANDS: ("All" | BrandName)[] = ["All", "Walkaroo", "VKC", "Paragon"];
 
@@ -54,6 +55,23 @@ const STATUS_BADGE: Record<
 };
 
 const PAGE_LIMIT = 15;
+
+function getPaginationItems(
+  current: number,
+  total: number
+): (number | "...")[] {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= Math.ceil(total / 2)) {
+    if (current + 2 >= total - 1) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    return [current, current + 1, current + 2, "...", total];
+  }
+  const start = Math.min(current, total - 2);
+  return [1, "...", start, start + 1, start + 2];
+}
 
 const BRAND_GRADIENTS: Record<string, string> = {
   Walkaroo: "bg-gradient-to-br from-sky-100/85 via-white to-rose-50/70",
@@ -92,6 +110,9 @@ export default function CatalogSection({
     null
   );
   const [expandedMobileId, setExpandedMobileId] = useState<string | null>(null);
+  const [colorImageSync, setColorImageSync] = useState<
+    Record<string, { index: number; key: number }>
+  >({});
 
   // Debounce search input by 300ms
   useEffect(() => {
@@ -238,20 +259,10 @@ export default function CatalogSection({
         </div>
       </div>
 
-      {/* Loading Skeletons */}
+      {/* Branded RK Shoes Loading Animation */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="rounded-xl sm:rounded-2xl border border-zinc-200 bg-white overflow-hidden animate-pulse p-4 space-y-3"
-            >
-              <div className="bg-zinc-100 rounded-xl h-44 w-full" />
-              <div className="h-3 bg-zinc-100 rounded w-1/3" />
-              <div className="h-4 bg-zinc-100 rounded w-3/4" />
-              <div className="h-24 bg-zinc-50 rounded-xl w-full" />
-            </div>
-          ))}
+        <div className="rounded-2xl border border-zinc-200 bg-white">
+          <BrandLoader label="Loading live footwear stock..." />
         </div>
       ) : errorMsg ? (
         <div className="py-14 text-center rounded-2xl border border-red-200 bg-brand-red-light/40 px-4 space-y-3">
@@ -305,6 +316,8 @@ export default function CatalogSection({
                         images={product.images}
                         alt={product.name}
                         isMuted={isOut}
+                        activeIndex={colorImageSync[product.id]?.index}
+                        interactionKey={colorImageSync[product.id]?.key}
                         onImageClick={() => setQuickViewProduct(product)}
                       />
 
@@ -441,7 +454,19 @@ export default function CatalogSection({
                       isMobileExpanded ? "block" : "hidden sm:block"
                     } px-3.5 sm:px-4 pb-4`}
                   >
-                    <InlineProductOrder product={product} isOut={isOut} />
+                    <InlineProductOrder
+                      product={product}
+                      isOut={isOut}
+                      onColorSelect={(colorIdx) =>
+                        setColorImageSync((prev) => ({
+                          ...prev,
+                          [product.id]: {
+                            index: colorIdx,
+                            key: (prev[product.id]?.key || 0) + 1,
+                          },
+                        }))
+                      }
+                    />
                   </div>
                 </div>
               );
@@ -450,28 +475,53 @@ export default function CatalogSection({
 
           {/* Server-Side Pagination Controls */}
           {pagination.totalPages > 1 && (
-            <div className="mt-8 flex items-center justify-center gap-3">
+            <div className="mt-8 flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => handlePageChange(page - 1)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-brand-ink hover:border-brand-red disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Previous page"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-zinc-200 bg-white inline-flex items-center justify-center text-brand-ink hover:border-brand-red hover:text-brand-red transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-4 h-4" />
-                Previous
               </button>
 
-              <span className="text-xs font-bold text-zinc-600">
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
+              {getPaginationItems(pagination.page, pagination.totalPages).map(
+                (item, idx) =>
+                  item === "..." ? (
+                    <span
+                      key={`dots-${idx}`}
+                      className="px-1 text-sm font-bold text-zinc-400 select-none"
+                    >
+                      &hellip;
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => handlePageChange(item)}
+                      aria-label={`Page ${item}`}
+                      aria-current={
+                        pagination.page === item ? "page" : undefined
+                      }
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center transition-all ${
+                        pagination.page === item
+                          ? "bg-brand-red text-white shadow-sm"
+                          : "border border-zinc-200 bg-white text-brand-ink hover:border-brand-red hover:text-brand-red"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+              )}
 
               <button
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => handlePageChange(page + 1)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-brand-ink hover:border-brand-red disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Next page"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-zinc-200 bg-white inline-flex items-center justify-center text-brand-ink hover:border-brand-red hover:text-brand-red transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
               >
-                Next
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

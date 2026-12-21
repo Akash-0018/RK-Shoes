@@ -10,6 +10,7 @@ export interface ProductRow {
   pack_size: number;
   size_range: string;
   colors: string[];
+  stock_matrix?: Record<string, Record<string, boolean>> | null;
   status: string;
   images: string[];
   is_new_arrival: boolean;
@@ -41,6 +42,10 @@ export function mapProductRow(row: ProductRow): Product {
     packSize: row.pack_size,
     sizeRange: row.size_range,
     colors: Array.isArray(row.colors) && row.colors.length > 0 ? row.colors : ["Standard"],
+    stockMatrix:
+      row.stock_matrix && typeof row.stock_matrix === "object"
+        ? row.stock_matrix
+        : {},
     status: row.status as StockStatus,
     images:
       Array.isArray(row.images) && row.images.length > 0

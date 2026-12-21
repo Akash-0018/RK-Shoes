@@ -15,6 +15,7 @@ interface UpdateProductBody {
   mrp?: number;
   sizeRange?: string;
   colors?: string[];
+  stockMatrix?: Record<string, Record<string, boolean>>;
   status?: StockStatus;
   images?: string[];
   isNewArrival?: boolean;
@@ -66,6 +67,10 @@ export async function PATCH(
       values.push(body.colors.map((c) => c.trim()).filter(Boolean));
       updates.push(`colors = $${values.length}`);
     }
+    if (body.stockMatrix && typeof body.stockMatrix === "object") {
+      values.push(JSON.stringify(body.stockMatrix));
+      updates.push(`stock_matrix = $${values.length}::jsonb`);
+    }
     if (body.status !== undefined) {
       if (!VALID_STATUSES.includes(body.status)) {
         return NextResponse.json({ error: "Invalid stock status." }, { status: 400 });
@@ -101,13 +106,14 @@ export async function PATCH(
     values.push(productId);
 
     const sql = getSql();
+    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_matrix JSONB NOT NULL DEFAULT '{}'::jsonb`;
     const query = `
       UPDATE products
       SET ${updates.join(", ")}
       WHERE id = $${values.length}
       RETURNING
         id, sku, name, brand, category, mrp, pack_size, size_range,
-        colors, status, images, is_new_arrival, is_best_seller, description
+        colors, stock_matrix, status, images, is_new_arrival, is_best_seller, description
     `;
 
     const rows = (await sql.query(query, values)) as ProductRow[];
