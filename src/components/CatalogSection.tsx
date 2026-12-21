@@ -53,7 +53,13 @@ const STATUS_BADGE: Record<
   },
 };
 
-const PAGE_LIMIT = 24;
+const PAGE_LIMIT = 15;
+
+const BRAND_GRADIENTS: Record<string, string> = {
+  Walkaroo: "bg-gradient-to-br from-sky-100/85 via-white to-rose-50/70",
+  Paragon: "bg-gradient-to-br from-amber-100/75 via-white to-orange-100/60",
+  VKC: "bg-gradient-to-br from-zinc-100 via-white to-rose-100/75",
+};
 
 interface CatalogSectionProps {
   selectedBrand: "All" | BrandName;
@@ -289,7 +295,12 @@ export default function CatalogSection({
                   {/* Top Row (Mobile) / Column (Desktop) */}
                   <div className="flex flex-row sm:flex-col flex-1 min-w-0">
                     {/* Image Area */}
-                    <div className="relative bg-white p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden">
+                    <div
+                      className={`relative p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden ${
+                        BRAND_GRADIENTS[product.brand] ||
+                        "bg-gradient-to-br from-zinc-100 via-white to-zinc-50"
+                      }`}
+                    >
                       <ProductImageCarousel
                         images={product.images}
                         alt={product.name}
@@ -358,18 +369,24 @@ export default function CatalogSection({
                         {/* Desktop Top Meta */}
                         <div className="hidden sm:flex items-center justify-between text-[11px] font-semibold text-zinc-500">
                           <span>SKU: {product.sku}</span>
-                          <span> {product.sizeRange}</span>
+                          <span>{product.sizeRange}</span>
                         </div>
 
                         <h3 className="font-bold text-xs sm:text-sm text-brand-ink leading-snug line-clamp-1 sm:line-clamp-2">
                           {product.name}
                         </h3>
 
+                        {product.mrp != null && product.mrp > 0 && (
+                          <p className="text-[11px] sm:text-xs font-extrabold text-brand-red">
+                            MRP &#8377;{product.mrp}
+                          </p>
+                        )}
+
                         {/* Mobile Compact Meta Line */}
                         <p className="sm:hidden text-[11px] text-zinc-600">
                           Sizes:{" "}
                           <strong className="text-brand-ink">
-                             {product.sizeRange}
+                            {product.sizeRange}
                           </strong>
                         </p>
                       </div>

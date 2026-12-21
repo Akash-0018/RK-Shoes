@@ -6,6 +6,7 @@ export interface ProductRow {
   name: string;
   brand: string;
   category: string;
+  mrp: number | null;
   pack_size: number;
   size_range: string;
   colors: string[];
@@ -36,13 +37,14 @@ export function mapProductRow(row: ProductRow): Product {
     name: row.name,
     brand: row.brand as BrandName,
     category: row.category as CategoryName,
+    mrp: typeof row.mrp === "number" ? row.mrp : undefined,
     packSize: row.pack_size,
     sizeRange: row.size_range,
     colors: Array.isArray(row.colors) && row.colors.length > 0 ? row.colors : ["Standard"],
     status: row.status as StockStatus,
     images:
       Array.isArray(row.images) && row.images.length > 0
-        ? row.images
+        ? row.images.slice(0, 4)
         : ["/images/prod-sandal.jpg"],
     isNewArrival: Boolean(row.is_new_arrival),
     isBestSeller: Boolean(row.is_best_seller),

@@ -7,6 +7,12 @@ import { useStore } from "@/context/StoreContext";
 import { parseSizeList, sumSizeQuantities } from "@/lib/sizes";
 import ProductImageCarousel from "./ProductImageCarousel";
 
+const BRAND_GRADIENTS: Record<string, string> = {
+  Walkaroo: "bg-gradient-to-br from-sky-100/85 via-white to-rose-50/70",
+  Paragon: "bg-gradient-to-br from-amber-100/75 via-white to-orange-100/60",
+  VKC: "bg-gradient-to-br from-zinc-100 via-white to-rose-100/75",
+};
+
 interface ProductQuickViewProps {
   product: Product | null;
   onClose: () => void;
@@ -74,7 +80,12 @@ export default function ProductQuickView({
         </button>
 
         {/* Image */}
-        <div className="bg-zinc-50 p-6 sm:p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-zinc-100">
+        <div
+          className={`p-6 sm:p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-zinc-100 ${
+            BRAND_GRADIENTS[product.brand] ||
+            "bg-gradient-to-br from-zinc-100 via-white to-zinc-50"
+          }`}
+        >
           <div className="w-full max-w-[220px] sm:max-w-[260px] aspect-square group">
             <ProductImageCarousel
               images={product.images}
@@ -99,6 +110,12 @@ export default function ProductQuickView({
             <h3 className="text-lg sm:text-xl font-bold text-brand-ink leading-snug">
               {product.name}
             </h3>
+
+            {typeof product.mrp === "number" && product.mrp > 0 && (
+              <p className="text-base font-extrabold text-brand-red">
+                MRP ₹{product.mrp}
+              </p>
+            )}
 
             <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
               {product.description}

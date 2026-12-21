@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSql } from "@/lib/db";
+import { sendOrderEmails } from "@/lib/mailer";
 import { Order, OrderItem } from "@/types/catalog";
 
 export const dynamic = "force-dynamic";
@@ -152,7 +153,14 @@ export async function POST(req: NextRequest) {
       createdAt: insertedOrder.created_at,
     };
 
-    return NextResponse.json({ ok: true, order }, { status: 201 });
+    let emailSent = false;
+    try {
+      emailSent = await sendOrderEmails(order);
+    } catch (mailErr) {
+      console.error("Order email delivery failed:", mailErr);
+    }
+
+    return NextResponse.json({ ok: true, order, emailSent }, { status: 201 });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to submit order.";

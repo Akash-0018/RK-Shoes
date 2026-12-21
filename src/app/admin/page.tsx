@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Lock,
   LogOut,
@@ -13,9 +13,16 @@ import {
   Phone,
   Mail,
   MapPin,
+  Trash2,
 } from "lucide-react";
-import { useStore } from "@/context/StoreContext";
-import { BrandName, OrderStatus, StockStatus } from "@/types/catalog";
+import { BrandName, Order, OrderStatus, Product, StockStatus } from "@/types/catalog";
+import { fetchProducts } from "@/services/productService";
+import {
+  deleteProduct,
+  fetchAdminOrders,
+  updateAdminOrderStatus,
+  updateProduct,
+} from "@/services/adminService";
 import AdminProductUpload from "@/components/AdminProductUpload";
 
 const STOCK_OPTIONS: { value: StockStatus; label: string }[] = [
@@ -46,8 +53,11 @@ const ORDER_STATUS_STYLES: Record<
 };
 
 export default function AdminPage() {
-  const { products, orders, updateProductStatus, updateOrderStatus } =
-    useStore();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [adminError, setAdminError] = useState("");
 
   const [isAuthed, setIsAuthed] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -106,6 +116,89 @@ export default function AdminPage() {
     setIsAuthed(false);
     setUsername("");
     setPassword("");
+  };
+
+  const loadProducts = useCallback(async () => {
+    setLoadingProducts(true);
+    setAdminError("");
+    try {
+      const data = await fetchProducts({ page: 1, limit: 100 });
+      setProducts(data.products);
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to load products."
+      );
+    } finally {
+      setLoadingProducts(false);
+    }
+  }, []);
+
+  const loadOrders = useCallback(async () => {
+    setLoadingOrders(true);
+    try {
+      const data = await fetchAdminOrders();
+      setOrders(data);
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to load orders."
+      );
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthed) {
+      loadProducts();
+      loadOrders();
+    }
+  }, [isAuthed, loadProducts, loadOrders]);
+
+  const handleOrderStatusChange = async (
+    orderId: string,
+    status: OrderStatus
+  ) => {
+    setAdminError("");
+    try {
+      await updateAdminOrderStatus(orderId, status);
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+      );
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to update order status."
+      );
+    }
+  };
+
+  const handleStatusChange = async (productId: string, status: StockStatus) => {
+    setAdminError("");
+    try {
+      const updated = await updateProduct(productId, { status });
+      setProducts((prev) =>
+        prev.map((p) => (p.id === updated.id ? updated : p))
+      );
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to update status."
+      );
+    }
+  };
+
+  const handleDeleteProduct = async (product: Product) => {
+    const confirmed = window.confirm(
+      `Delete "${product.name}" (${product.sku}) from Neon database?`
+    );
+    if (!confirmed) return;
+    setAdminError("");
+    try {
+      await deleteProduct(product.id);
+      setProducts((prev) => prev.filter((p) => p.id !== product.id));
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : "Failed to delete product."
+      );
+    }
   };
 
   const filteredProducts = useMemo(() => {
@@ -293,7 +386,13 @@ export default function AdminPage() {
         {/* Tab 1: Stock Availability & Product Upload */}
         {activeTab === "stock" && (
           <div className="space-y-6">
-            <AdminProductUpload />
+            <AdminProductUpload onProductChanged={loadProducts} />
+
+            {adminError && (
+              <div className="p-3 rounded-xl bg-brand-red-light border border-red-200 text-brand-red text-xs font-semibold">
+                {adminError}
+              </div>
+            )}
 
             {/* Search & Brand Filter */}
             <div className="bg-white p-4 rounded-2xl border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -328,7 +427,11 @@ export default function AdminPage() {
 
             {/* Responsive Product Status List */}
             <div className="space-y-3">
-              {filteredProducts.map((product) => (
+              {loadingProducts && products.length === 0 ? (
+                <div className="bg-white p-8 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">
+                  Loading products from database...
+                </div>
+              ) : filteredProducts.map((product) => (
                 <div
                   key={product.id}
                   className="bg-white p-4 rounded-2xl border border-zinc-200 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -350,6 +453,11 @@ export default function AdminPage() {
                         <span className="text-xs text-zinc-400">
                           • {product.sizeRange}
                         </span>
+                        {product.mrp != null && product.mrp > 0 && (
+                          <span className="text-xs font-extrabold text-brand-red">
+                            • MRP &#8377;{product.mrp}
+                          </span>
+                        )}
                       </div>
                       <h3 className="font-bold text-sm text-brand-ink truncate mt-1">
                         {product.name}
@@ -357,36 +465,48 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  {/* 3-State Status Switcher */}
-                  <div className="grid grid-cols-3 gap-1.5 p-1 bg-zinc-100 rounded-xl shrink-0 w-full md:w-auto">
-                    {STOCK_OPTIONS.map((opt) => {
-                      const active = product.status === opt.value;
-                      let activeClass = "bg-brand-ink text-white";
-                      if (active && opt.value === "AVAILABLE") {
-                        activeClass = "bg-emerald-600 text-white";
-                      } else if (active && opt.value === "LOW_STOCK") {
-                        activeClass = "bg-amber-500 text-white";
-                      } else if (active && opt.value === "OUT_OF_STOCK") {
-                        activeClass = "bg-zinc-700 text-white";
-                      }
+                  {/* 3-State Status Switcher + Delete */}
+                  <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-zinc-100 rounded-xl flex-1 md:flex-initial">
+                      {STOCK_OPTIONS.map((opt) => {
+                        const active = product.status === opt.value;
+                        let activeClass = "bg-brand-ink text-white";
+                        if (active && opt.value === "AVAILABLE") {
+                          activeClass = "bg-emerald-600 text-white";
+                        } else if (active && opt.value === "LOW_STOCK") {
+                          activeClass = "bg-amber-500 text-white";
+                        } else if (active && opt.value === "OUT_OF_STOCK") {
+                          activeClass = "bg-zinc-700 text-white";
+                        }
 
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() =>
-                            updateProductStatus(product.id, opt.value)
-                          }
-                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors ${
-                            active
-                              ? `${activeClass} shadow-sm`
-                              : "text-zinc-600 hover:bg-white"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() =>
+                              handleStatusChange(product.id, opt.value)
+                            }
+                            className={`px-3 py-2 rounded-lg text-xs font-bold transition-colors ${
+                              active
+                                ? `${activeClass} shadow-sm`
+                                : "text-zinc-600 hover:bg-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(product)}
+                      className="p-2.5 rounded-xl border border-zinc-200 text-zinc-400 hover:text-brand-red hover:border-red-200 hover:bg-brand-red-light/50 transition-colors shrink-0"
+                      title={`Delete ${product.sku}`}
+                      aria-label={`Delete ${product.name}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -397,7 +517,11 @@ export default function AdminPage() {
         {/* Tab 2: Customer Orders */}
         {activeTab === "orders" && (
           <div className="space-y-4">
-            {orders.length === 0 ? (
+            {loadingOrders && orders.length === 0 ? (
+              <div className="bg-white p-12 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">
+                Loading orders from database...
+              </div>
+            ) : orders.length === 0 ? (
               <div className="bg-white p-12 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">
                 No customer orders placed yet.
               </div>
@@ -456,7 +580,9 @@ export default function AdminPage() {
                             <button
                               key={st}
                               type="button"
-                              onClick={() => updateOrderStatus(order.id, st)}
+                              onClick={() =>
+                                handleOrderStatusChange(order.id, st)
+                              }
                               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
                                 order.status === st
                                   ? "bg-brand-ink text-white shadow-sm"

@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
     const dataParams = [...params, limit, offset];
     const dataQuery = `
       SELECT
-        id, sku, name, brand, category, pack_size, size_range,
+        id, sku, name, brand, category, mrp, pack_size, size_range,
         colors, status, images, is_new_arrival, is_best_seller, description
       FROM products
       ${whereClause}

@@ -13,8 +13,8 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { useStore } from "@/context/StoreContext";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
+import { bulkUpsertProducts, createProduct } from "@/services/adminService";
 import {
   BrandName,
   CategoryName,
@@ -65,17 +65,25 @@ function normalizeStatus(val: unknown): StockStatus {
   return "AVAILABLE";
 }
 
-export default function AdminProductUpload() {
-  const { addProduct, bulkAddProducts } = useStore();
+interface AdminProductUploadProps {
+  onProductChanged?: () => void;
+}
+
+export default function AdminProductUpload({
+  onProductChanged,
+}: AdminProductUploadProps) {
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSavingSingle, setIsSavingSingle] = useState(false);
+  const [isImportingBulk, setIsImportingBulk] = useState(false);
 
   // Single Product State
   const [brand, setBrand] = useState<BrandName>("Walkaroo");
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<CategoryName>("Men's Sandals");
+  const [mrp, setMrp] = useState("");
   const [sizeRange, setSizeRange] = useState("6 - 10");
   const [colorsInput, setColorsInput] = useState("Black / Red");
   const [status, setStatus] = useState<StockStatus>("AVAILABLE");
@@ -95,11 +103,19 @@ export default function AdminProductUpload() {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
+    const remaining = Math.max(0, 4 - uploadedImages.length);
+    if (remaining === 0) {
+      setErrorMsg("Maximum 4 images allowed per product.");
+      e.target.value = "";
+      return;
+    }
+    const filesToUpload = files.slice(0, remaining);
+
     setErrorMsg("");
     setIsUploadingImages(true);
     try {
-      const urls = await Promise.all(files.map(uploadImageToCloudinary));
-      setUploadedImages((prev) => [...prev, ...urls]);
+      const urls = await Promise.all(filesToUpload.map(uploadImageToCloudinary));
+      setUploadedImages((prev) => [...prev, ...urls].slice(0, 4));
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -112,43 +128,55 @@ export default function AdminProductUpload() {
     }
   };
 
-  const handleSingleSubmit = (e: React.FormEvent) => {
+  const handleSingleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
+    setIsSavingSingle(true);
 
-    const combinedImages = [...uploadedImages];
-    if (combinedImages.length === 0) {
-      combinedImages.push("/images/prod-sandal.jpg");
+    try {
+      const combinedImages = [...uploadedImages];
+      if (combinedImages.length === 0) {
+        combinedImages.push("/images/prod-sandal.jpg");
+      }
+
+      const colors = colorsInput
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean);
+
+      const created = await createProduct({
+        sku: sku.trim().toUpperCase(),
+        name: name.trim(),
+        brand,
+        category,
+        mrp: mrp ? Number(mrp) : undefined,
+        packSize: 1,
+        sizeRange: sizeRange.trim() || "6 - 10",
+        colors: colors.length > 0 ? colors : ["Standard"],
+        status,
+        images: combinedImages.slice(0, 4),
+        isNewArrival: true,
+        description:
+          description.trim() || `${brand} ${name.trim()} wholesale footwear.`,
+      });
+
+      setSuccessMsg(
+        `Saved "${created.name}" (${created.sku}) to Neon DB with ${created.images.length} image(s).`
+      );
+      setSku("");
+      setName("");
+      setMrp("");
+      setDescription("");
+      setUploadedImages([]);
+      onProductChanged?.();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to save product."
+      );
+    } finally {
+      setIsSavingSingle(false);
     }
-
-    const colors = colorsInput
-      .split(",")
-      .map((c) => c.trim())
-      .filter(Boolean);
-
-    const created = addProduct({
-      sku: sku.trim().toUpperCase(),
-      name: name.trim(),
-      brand,
-      category,
-      packSize: 1,
-      sizeRange: sizeRange.trim() || "6 - 10",
-      colors: colors.length > 0 ? colors : ["Standard"],
-      status,
-      images: combinedImages,
-      isNewArrival: true,
-      description:
-        description.trim() || `${brand} ${name.trim()} wholesale footwear.`,
-    });
-
-    setSuccessMsg(
-      `Added "${created.name}" (${created.sku}) with ${created.images.length} image(s).`
-    );
-    setSku("");
-    setName("");
-    setDescription("");
-    setUploadedImages([]);
   };
 
   const handleExcelOrCsvFile = async (
@@ -177,10 +205,14 @@ export default function AdminProductUpload() {
       const mapped: Omit<Product, "id">[] = rows
         .filter((r) => r.sku || r.SKU || r.name || r.Name)
         .map((r, idx) => {
-          const resolvedImages = String(
+          const rawImagesStr = String(
             r.images || r.Images || r.image || ""
+          ).trim();
+          const resolvedImages = (
+            rawImagesStr.includes("|") || rawImagesStr.includes("cloudinary.com")
+              ? rawImagesStr.split("|")
+              : rawImagesStr.split(/[|,]/)
           )
-            .split(/[|,]/)
             .map((s) => s.trim())
             .filter(Boolean);
 
@@ -193,16 +225,18 @@ export default function AdminProductUpload() {
             .map((c) => c.trim())
             .filter(Boolean);
 
+          const mrpVal = Number(r.mrp || r.MRP || 0);
           return {
             sku: String(r.sku || r.SKU || `SKU-${idx + 1}`).trim().toUpperCase(),
             name: String(r.name || r.Name || "Footwear Item").trim(),
             brand: normalizeBrand(r.brand || r.Brand),
             category: normalizeCategory(r.category || r.Category),
+            mrp: Number.isFinite(mrpVal) && mrpVal > 0 ? Math.round(mrpVal) : undefined,
             packSize: 1,
             sizeRange: String(r.sizeRange || r.SizeRange || "6 - 10").trim(),
             colors: rawColors.length > 0 ? rawColors : ["Standard"],
             status: normalizeStatus(r.status || r.Status),
-            images: resolvedImages,
+            images: resolvedImages.slice(0, 4),
             isNewArrival: true,
             description: String(
               r.description || r.Description || "Wholesale footwear item."
@@ -220,14 +254,28 @@ export default function AdminProductUpload() {
     e.target.value = "";
   };
 
-  const confirmBulkImport = () => {
+  const confirmBulkImport = async () => {
     if (parsedPreview.length === 0) return;
-    const count = bulkAddProducts(parsedPreview);
-    setSuccessMsg(
-      `Imported ${count} products from "${fileName}" into the live catalog.`
-    );
-    setParsedPreview([]);
-    setFileName("");
+    setErrorMsg("");
+    setSuccessMsg("");
+    setIsImportingBulk(true);
+    try {
+      const { upsertedCount, skipped } = await bulkUpsertProducts(parsedPreview);
+      setSuccessMsg(
+        `Imported/updated ${upsertedCount} products in Neon PostgreSQL from "${fileName}"${
+          skipped.length > 0 ? ` (${skipped.length} skipped)` : ""
+        }.`
+      );
+      setParsedPreview([]);
+      setFileName("");
+      onProductChanged?.();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Bulk import to Neon failed."
+      );
+    } finally {
+      setIsImportingBulk(false);
+    }
   };
 
   return (
@@ -375,7 +423,20 @@ export default function AdminProductUpload() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-brand-ink mb-1">
+                MRP (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={mrp}
+                onChange={(e) => setMrp(e.target.value)}
+                placeholder="e.g. 299"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+              />
+            </div>
             <div>
               <label className="block text-xs font-bold text-brand-ink mb-1">
                 Available Size Range *
@@ -483,10 +544,10 @@ export default function AdminProductUpload() {
 
           <button
             type="submit"
-            disabled={isUploadingImages}
+            disabled={isUploadingImages || isSavingSingle}
             className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-red hover:bg-brand-red-dark disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors"
           >
-            Add Product to Catalog
+            {isSavingSingle ? "Saving to Database..." : "Add Product to Catalog"}
           </button>
         </form>
       )}
@@ -543,10 +604,13 @@ export default function AdminProductUpload() {
                 </p>
                 <button
                   type="button"
+                  disabled={isImportingBulk}
                   onClick={confirmBulkImport}
-                  className="px-5 py-2 rounded-xl bg-brand-red hover:bg-brand-red-dark text-white text-xs font-bold shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-brand-red hover:bg-brand-red-dark disabled:opacity-60 text-white text-xs font-bold shadow-sm"
                 >
-                  Confirm &amp; Import All ({parsedPreview.length})
+                  {isImportingBulk
+                    ? "Importing to Neon..."
+                    : `Confirm & Import All (${parsedPreview.length})`}
                 </button>
               </div>
 
