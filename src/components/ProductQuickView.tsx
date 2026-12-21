@@ -7,6 +7,12 @@ import { useStore } from "@/context/StoreContext";
 import { parseSizeList, sumSizeQuantities } from "@/lib/sizes";
 import ProductImageCarousel from "./ProductImageCarousel";
 
+const BRAND_GRADIENTS: Record<string, string> = {
+  Walkaroo: "bg-gradient-to-br from-sky-100/85 via-white to-rose-50/70",
+  Paragon: "bg-gradient-to-br from-amber-100/75 via-white to-orange-100/60",
+  VKC: "bg-gradient-to-br from-zinc-100 via-white to-rose-100/75",
+};
+
 interface ProductQuickViewProps {
   product: Product | null;
   onClose: () => void;
@@ -18,6 +24,7 @@ export default function ProductQuickView({
 }: ProductQuickViewProps) {
   const { addToCart } = useStore();
   const [selectedColor, setSelectedColor] = useState<string>("");
+  const [colorImageKey, setColorImageKey] = useState(0);
   const [sizeQuantities, setSizeQuantities] = useState<Record<string, number>>(
     {}
   );
@@ -74,12 +81,19 @@ export default function ProductQuickView({
         </button>
 
         {/* Image */}
-        <div className="bg-zinc-50 p-6 sm:p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-zinc-100">
+        <div
+          className={`p-6 sm:p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-zinc-100 ${
+            BRAND_GRADIENTS[product.brand] ||
+            "bg-gradient-to-br from-zinc-100 via-white to-zinc-50"
+          }`}
+        >
           <div className="w-full max-w-[220px] sm:max-w-[260px] aspect-square group">
             <ProductImageCarousel
               images={product.images}
               alt={product.name}
               isMuted={isOut}
+              activeIndex={Math.max(0, product.colors.indexOf(activeColor))}
+              interactionKey={colorImageKey}
             />
           </div>
         </div>
@@ -100,6 +114,12 @@ export default function ProductQuickView({
               {product.name}
             </h3>
 
+            {typeof product.mrp === "number" && product.mrp > 0 && (
+              <p className="text-base font-extrabold text-brand-red">
+                MRP ₹{product.mrp}
+              </p>
+            )}
+
             <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
               {product.description}
             </p>
@@ -116,7 +136,10 @@ export default function ProductQuickView({
                     <button
                       key={c}
                       type="button"
-                      onClick={() => setSelectedColor(c)}
+                      onClick={() => {
+                        setSelectedColor(c);
+                        setColorImageKey((k) => k + 1);
+                      }}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                         selected
                           ? "border-brand-red bg-brand-red-light text-brand-red"
@@ -139,70 +162,119 @@ export default function ProductQuickView({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {/* Option 2: Compact Size Circles + On-Demand Horizontal Qty Rows */}
+              <div className="flex flex-wrap items-center gap-2">
                 {sizes.map((size) => {
-                  const qty = sizeQuantities[size] || 0;
+                  const sizeAvail =
+                    !isOut &&
+                    product.stockMatrix?.[activeColor]?.[size] !== false;
+                  const qty = sizeAvail ? sizeQuantities[size] || 0 : 0;
                   const isActive = qty > 0;
                   return (
-                    <div
+                    <button
                       key={size}
-                      className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-colors ${
-                        isActive
-                          ? "border-brand-red bg-brand-red-light/40"
-                          : "border-zinc-200 bg-zinc-50/70"
+                      type="button"
+                      disabled={!sizeAvail}
+                      onClick={() => toggleSizeCircle(size)}
+                      title={
+                        sizeAvail
+                          ? isActive
+                            ? `Remove Size ${size}`
+                            : `Select Size ${size}`
+                          : `Size ${size} Out of Stock`
+                      }
+                      className={`relative w-10 h-10 rounded-full text-xs font-extrabold flex items-center justify-center border transition-all shrink-0 ${
+                        !sizeAvail
+                          ? "bg-zinc-100 text-zinc-400 border-zinc-200 line-through cursor-not-allowed"
+                          : isActive
+                          ? "bg-brand-red text-white border-brand-red shadow-sm"
+                          : "bg-white text-brand-ink border-zinc-300 hover:border-brand-red hover:text-brand-red"
                       }`}
                     >
-                      {/* Size Circle */}
-                      <button
-                        type="button"
-                        disabled={isOut}
-                        onClick={() => toggleSizeCircle(size)}
-                        className={`w-10 h-10 rounded-full text-xs font-extrabold flex items-center justify-center border transition-all ${
-                          isActive
-                            ? "bg-brand-red text-white border-brand-red shadow-sm"
-                            : "bg-white text-brand-ink border-zinc-300 hover:border-brand-red"
-                        } disabled:opacity-50`}
-                        title={`Toggle Size ${size}`}
-                      >
-                        {size}
-                      </button>
-
-                      {/* Pairs Input Stepper */}
-                      <div className="flex items-center gap-0.5">
-                        <button
-                          type="button"
-                          disabled={isOut || qty === 0}
-                          onClick={() => setSizeQty(size, qty - 1)}
-                          className="w-5 h-6 rounded flex items-center justify-center text-zinc-600 hover:bg-zinc-200 disabled:opacity-30"
-                          aria-label={`Decrease pairs for size ${size}`}
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <input
-                          type="number"
-                          min={0}
-                          disabled={isOut}
-                          value={qty}
-                          onChange={(e) =>
-                            setSizeQty(size, Number(e.target.value) || 0)
-                          }
-                          className="w-8 text-center text-xs font-bold bg-white border border-zinc-200 rounded py-0.5 focus:outline-none focus:border-brand-red"
-                          aria-label={`Pairs for size ${size}`}
-                        />
-                        <button
-                          type="button"
-                          disabled={isOut}
-                          onClick={() => setSizeQty(size, qty + 1)}
-                          className="w-5 h-6 rounded flex items-center justify-center text-zinc-600 hover:bg-zinc-200 disabled:opacity-30"
-                          aria-label={`Increase pairs for size ${size}`}
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
+                      {size}
+                      {isActive && (
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-ink text-white text-[9px] font-extrabold flex items-center justify-center border border-white shadow-sm">
+                          {qty}
+                        </span>
+                      )}
+                    </button>
                   );
                 })}
               </div>
+
+              {sizes.some(
+                (sz) =>
+                  !isOut &&
+                  product.stockMatrix?.[activeColor]?.[sz] !== false &&
+                  (sizeQuantities[sz] || 0) > 0
+              ) ? (
+                <div className="space-y-1.5 pt-1">
+                  {sizes
+                    .filter(
+                      (sz) =>
+                        !isOut &&
+                        product.stockMatrix?.[activeColor]?.[sz] !== false &&
+                        (sizeQuantities[sz] || 0) > 0
+                    )
+                    .map((size) => {
+                      const qty = sizeQuantities[size] || 0;
+                      return (
+                        <div
+                          key={size}
+                          className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-brand-red/30 bg-brand-red-light/30"
+                        >
+                          <span className="text-xs font-extrabold text-brand-ink">
+                            Sz {size}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <div className="inline-flex items-center bg-white border border-zinc-200 rounded-lg overflow-hidden shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setSizeQty(size, qty - 1)}
+                                className="w-7 h-7 flex items-center justify-center text-zinc-600 hover:bg-zinc-100"
+                                aria-label={`Decrease pairs for size ${size}`}
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <input
+                                type="number"
+                                min={0}
+                                value={qty}
+                                onChange={(e) =>
+                                  setSizeQty(size, Number(e.target.value) || 0)
+                                }
+                                className="w-10 h-7 text-center text-xs font-bold bg-white border-x border-zinc-200 focus:outline-none"
+                                aria-label={`Pairs for size ${size}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setSizeQty(size, qty + 1)}
+                                className="w-7 h-7 flex items-center justify-center text-zinc-600 hover:bg-zinc-100"
+                                aria-label={`Increase pairs for size ${size}`}
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setSizeQty(size, 0)}
+                              className="p-1 rounded-md text-brand-red hover:bg-brand-red-light shrink-0"
+                              aria-label={`Remove size ${size}`}
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <p className="text-[11px] text-zinc-400">
+                  {isOut
+                    ? "Currently out of stock."
+                    : "Tap size circle(s) above to add pairs."}
+                </p>
+              )}
             </div>
           </div>
 

@@ -72,8 +72,8 @@ export async function GET(req: NextRequest) {
     const dataParams = [...params, limit, offset];
     const dataQuery = `
       SELECT
-        id, sku, name, brand, category, pack_size, size_range,
-        colors, status, images, is_new_arrival, is_best_seller, description
+        id, sku, name, brand, category, mrp, pack_size, size_range,
+        colors, stock_matrix, status, images, is_new_arrival, is_best_seller, description
       FROM products
       ${whereClause}
       ORDER BY created_at DESC, id DESC
@@ -110,7 +110,21 @@ export async function GET(req: NextRequest) {
       const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
       const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || "24") || 24));
 
-      const filtered = INITIAL_PRODUCTS.filter((p) => {
+      const localCatalog = Array.from({ length: 220 }, (_, i) => {
+        const base = INITIAL_PRODUCTS[i % INITIAL_PRODUCTS.length];
+        const batch = Math.floor(i / INITIAL_PRODUCTS.length) + 1;
+        return batch === 1
+          ? { ...base, mrp: base.mrp ?? 249 + (i % 6) * 50 }
+          : {
+              ...base,
+              id: `${base.id}-d${batch}-${i}`,
+              sku: `${base.sku}-D${i + 1}`,
+              name: `${base.name} (Lot ${batch})`,
+              mrp: 199 + (i % 8) * 50,
+            };
+      });
+
+      const filtered = localCatalog.filter((p) => {
         if (brand && brand !== "All" && p.brand !== brand) return false;
         if (category && category !== "All" && p.category !== category) return false;
         if (status && status !== "All" && p.status !== status) return false;

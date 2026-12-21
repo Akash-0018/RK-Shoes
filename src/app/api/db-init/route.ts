@@ -55,6 +55,8 @@ const SCHEMA_STATEMENTS = [
     pack_size INTEGER NOT NULL DEFAULT 1,
     total_pairs INTEGER NOT NULL
   )`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS mrp INTEGER`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_matrix JSONB NOT NULL DEFAULT '{}'::jsonb`,
   `ALTER TABLE orders ALTER COLUMN total_cartons SET DEFAULT 0`,
   `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS size_quantities JSONB NOT NULL DEFAULT '{}'::jsonb`,
   `ALTER TABLE order_items ALTER COLUMN cartons SET DEFAULT 0`,

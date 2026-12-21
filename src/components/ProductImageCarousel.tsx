@@ -9,6 +9,8 @@ interface ProductImageCarouselProps {
   isMuted?: boolean;
   onImageClick?: () => void;
   compact?: boolean;
+  activeIndex?: number;
+  interactionKey?: number;
 }
 
 export default function ProductImageCarousel({
@@ -17,6 +19,8 @@ export default function ProductImageCarousel({
   isMuted = false,
   onImageClick,
   compact = false,
+  activeIndex,
+  interactionKey,
 }: ProductImageCarouselProps) {
   const safeImages =
     images && images.length > 0 ? images : ["/images/prod-sandal.jpg"];
@@ -30,14 +34,21 @@ export default function ProductImageCarousel({
     setIndex(0);
   }, [count]);
 
-  // Auto-advance every 3 seconds when multiple images exist
+  // Immediately jump to the selected color's image when user clicks a color
+  useEffect(() => {
+    if (typeof activeIndex === "number" && activeIndex >= 0 && count > 0) {
+      setIndex(activeIndex % count);
+    }
+  }, [activeIndex, interactionKey, count]);
+
+  // Auto-advance every 5 seconds; resets cleanly after color click or pause
   useEffect(() => {
     if (count <= 1 || isPaused) return;
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % count);
-    }, 3000);
+    }, 5000);
     return () => clearInterval(timer);
-  }, [count, isPaused]);
+  }, [count, isPaused, interactionKey]);
 
   const goPrev = (e?: React.MouseEvent) => {
     e?.stopPropagation();
