@@ -57,3 +57,11 @@ export interface Order {
   status: OrderStatus;
   createdAt: string;
 }
+
+export interface MonthlyOrderReport {
+  reportMonth: string; // e.g. "2026-01"
+  label: string;       // e.g. "January 2026"
+  orderCount: number;
+  totalPairs: number;
+  createdAt: string;
+}

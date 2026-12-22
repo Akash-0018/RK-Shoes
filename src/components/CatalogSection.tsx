@@ -73,10 +73,12 @@ function getPaginationItems(
   return [1, "...", start, start + 1, start + 2];
 }
 
-const BRAND_GRADIENTS: Record<string, string> = {
-  Walkaroo: "bg-gradient-to-br from-sky-100/85 via-white to-rose-50/70",
-  Paragon: "bg-gradient-to-br from-amber-100/75 via-white to-orange-100/60",
-  VKC: "bg-gradient-to-br from-zinc-100 via-white to-rose-100/75",
+const CARD_BG_STYLE: React.CSSProperties = {
+  backgroundColor: "#FFFFFF",
+  backgroundImage: "url('/images/bg-card.svg')",
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+  backgroundRepeat: "no-repeat",
 };
 
 interface CatalogSectionProps {
@@ -312,10 +314,8 @@ export default function CatalogSection({
                   <div className="flex flex-row sm:flex-col flex-1 min-w-0">
                     {/* Image Area */}
                     <div
-                      className={`relative p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden ${
-                        BRAND_GRADIENTS[product.brand] ||
-                        "bg-gradient-to-br from-zinc-100 via-white to-zinc-50"
-                      }`}
+                      style={CARD_BG_STYLE}
+                      className="relative p-2.5 sm:p-5 border-r sm:border-r-0 sm:border-b border-zinc-100 w-28 sm:w-full shrink-0 sm:aspect-[4/3] flex items-center justify-center overflow-hidden"
                     >
                       <ProductImageCarousel
                         images={product.images}
@@ -347,7 +347,7 @@ export default function CatalogSection({
 
                       {/* Desktop Top Right Status */}
                       <span
-                        className={`hidden sm:inline-block absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.classes}`}
+                        className={`hidden sm:inline-block absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold border shadow-sm backdrop-blur-sm ${badge.classes}`}
                       >
                         {badge.label}
                       </span>

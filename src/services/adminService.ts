@@ -1,4 +1,10 @@
-import { Order, OrderStatus, Product, StockStatus } from "@/types/catalog";
+import {
+  MonthlyOrderReport,
+  Order,
+  OrderStatus,
+  Product,
+  StockStatus,
+} from "@/types/catalog";
 
 export interface CreateProductInput {
   sku: string;
@@ -112,11 +118,15 @@ export async function bulkUpsertProducts(
   return { upsertedCount: totalUpserted, skipped: allSkipped };
 }
 
-export async function fetchAdminOrders(): Promise<Order[]> {
+export async function fetchAdminOrders(): Promise<{
+  orders: Order[];
+  latestReport: MonthlyOrderReport | null;
+}> {
   const res = await fetch("/api/admin/orders", { cache: "no-store" });
   const data = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
     orders?: Order[];
+    latestReport?: MonthlyOrderReport | null;
     error?: string;
   };
 
@@ -124,7 +134,10 @@ export async function fetchAdminOrders(): Promise<Order[]> {
     throw new Error(data.error || "Failed to load orders.");
   }
 
-  return data.orders;
+  return {
+    orders: data.orders,
+    latestReport: data.latestReport || null,
+  };
 }
 
 export async function updateAdminOrderStatus(
