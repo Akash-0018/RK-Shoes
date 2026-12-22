@@ -14,6 +14,7 @@ import {
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     shopName: "",
     ownerName: "",
@@ -24,29 +25,67 @@ export default function ContactPage() {
     message: "",
   });
 
+  const clearErr = (name: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
+
+  const validateContactField = (name: string, value: string): string => {
+    const trimmed = value.trim();
+    if (name === "shopName") return trimmed ? "" : "Shop / Firm Name is mandatory.";
+    if (name === "ownerName") return trimmed ? "" : "Contact Person is mandatory.";
+    if (name === "phone") {
+      const digits = value.replace(/\D/g, "");
+      if (!digits) return "WhatsApp / Mobile Number is mandatory.";
+      if (!/^[6-9]\d{9}$/.test(digits)) {
+        return "Please enter a valid 10-digit Indian mobile number.";
+      }
+      return "";
+    }
+    if (name === "city") return trimmed ? "" : "City / District is mandatory.";
+    if (name === "gstin") {
+      const clean = trimmed.toUpperCase();
+      if (
+        clean &&
+        !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(clean)
+      ) {
+        return "Please enter a valid 15-character GSTIN (e.g. 22AAAAA0000A1Z5).";
+      }
+      return "";
+    }
+    return "";
+  };
+
+  const handleBlur = (name: string, value: string) => {
+    setFieldErrors((prev) => ({
+      ...prev,
+      [name]: validateContactField(name, value),
+    }));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
 
-    const phoneDigits = formData.phone.replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
-      setFormError("Please enter a valid 10-digit Indian mobile number.");
+    const errors: Record<string, string> = {};
+    (["shopName", "ownerName", "phone", "city", "gstin"] as const).forEach(
+      (key) => {
+        const msg = validateContactField(key, formData[key]);
+        if (msg) errors[key] = msg;
+      }
+    );
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFormError("Please fix the highlighted fields above.");
       return;
     }
 
-    const cleanGstin = formData.gstin.trim().toUpperCase();
-    if (
-      cleanGstin &&
-      !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(
-        cleanGstin
-      )
-    ) {
-      setFormError(
-        "Please enter a valid 15-character GSTIN (e.g. 22AAAAA0000A1Z5) or leave it blank."
-      );
-      return;
-    }
-
+    setFieldErrors({});
     setSubmitted(true);
   };
 
@@ -110,7 +149,7 @@ export default function ContactPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form noValidate onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <h2 className="text-xl font-bold text-brand-ink">
                     Wholesale / Dealer Enquiry Form
@@ -128,15 +167,25 @@ export default function ContactPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       maxLength={100}
                       value={formData.shopName}
-                      onChange={(e) =>
-                        setFormData({ ...formData, shopName: e.target.value })
-                      }
+                      onChange={(e) => {
+                        setFormData({ ...formData, shopName: e.target.value });
+                        clearErr("shopName");
+                      }}
+                      onBlur={() => handleBlur("shopName", formData.shopName)}
                       placeholder="e.g. Sri Lakshmi Footwear"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-none transition-colors ${
+                        fieldErrors.shopName
+                          ? "border-brand-red bg-red-50/40"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
                     />
+                    {fieldErrors.shopName && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.shopName}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-brand-ink mb-1.5">
@@ -144,15 +193,25 @@ export default function ContactPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       maxLength={80}
                       value={formData.ownerName}
-                      onChange={(e) =>
-                        setFormData({ ...formData, ownerName: e.target.value })
-                      }
+                      onChange={(e) => {
+                        setFormData({ ...formData, ownerName: e.target.value });
+                        clearErr("ownerName");
+                      }}
+                      onBlur={() => handleBlur("ownerName", formData.ownerName)}
                       placeholder="Your full name"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-none transition-colors ${
+                        fieldErrors.ownerName
+                          ? "border-brand-red bg-red-50/40"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
                     />
+                    {fieldErrors.ownerName && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.ownerName}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -164,19 +223,28 @@ export default function ContactPage() {
                     <input
                       type="tel"
                       inputMode="numeric"
-                      required
                       maxLength={10}
-                      pattern="[6-9][0-9]{9}"
                       value={formData.phone}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setFormData({
                           ...formData,
                           phone: e.target.value.replace(/\D/g, "").slice(0, 10),
-                        })
-                      }
+                        });
+                        clearErr("phone");
+                      }}
+                      onBlur={() => handleBlur("phone", formData.phone)}
                       placeholder="10-digit mobile number"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-none transition-colors ${
+                        fieldErrors.phone
+                          ? "border-brand-red bg-red-50/40"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
                     />
+                    {fieldErrors.phone && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.phone}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-brand-ink mb-1.5">
@@ -184,15 +252,25 @@ export default function ContactPage() {
                     </label>
                     <input
                       type="text"
-                      required
                       maxLength={60}
                       value={formData.city}
-                      onChange={(e) =>
-                        setFormData({ ...formData, city: e.target.value })
-                      }
+                      onChange={(e) => {
+                        setFormData({ ...formData, city: e.target.value });
+                        clearErr("city");
+                      }}
+                      onBlur={() => handleBlur("city", formData.city)}
                       placeholder="e.g. Nellore / Ongole"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-none transition-colors ${
+                        fieldErrors.city
+                          ? "border-brand-red bg-red-50/40"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
                     />
+                    {fieldErrors.city && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.city}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -205,18 +283,29 @@ export default function ContactPage() {
                       type="text"
                       maxLength={15}
                       value={formData.gstin}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setFormData({
                           ...formData,
                           gstin: e.target.value
                             .toUpperCase()
                             .replace(/[^A-Z0-9]/g, "")
                             .slice(0, 15),
-                        })
-                      }
+                        });
+                        clearErr("gstin");
+                      }}
+                      onBlur={() => handleBlur("gstin", formData.gstin)}
                       placeholder="22AAAAA0000A1Z5"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red uppercase"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border focus:outline-none uppercase transition-colors ${
+                        fieldErrors.gstin
+                          ? "border-brand-red bg-red-50/40"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
                     />
+                    {fieldErrors.gstin && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.gstin}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-brand-ink mb-1.5">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   X,
   Trash2,
@@ -29,28 +29,82 @@ export default function CartDrawer() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submittedOrderId, setSubmittedOrderId] = useState<string | null>(null);
+  const [toastOrderId, setToastOrderId] = useState<string | null>(null);
 
-  if (!isCartOpen) return null;
+  useEffect(() => {
+    if (!toastOrderId) return;
+    const timer = setTimeout(() => setToastOrderId(null), 4500);
+    return () => clearTimeout(timer);
+  }, [toastOrderId]);
+
+  if (!isCartOpen && !toastOrderId) return null;
+
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+  const PHONE_REGEX = /^[6-9]\d{9}$/;
+
+  const validateField = (name: string, value: string): string => {
+    const trimmed = value.trim();
+    if (name === "shopName") {
+      return trimmed ? "" : "Shop / Firm Name is mandatory.";
+    }
+    if (name === "email") {
+      if (!trimmed) return "Email ID is mandatory.";
+      if (!EMAIL_REGEX.test(trimmed)) {
+        return "Please enter a valid email address with a domain (e.g. shop@gmail.com).";
+      }
+      return "";
+    }
+    if (name === "phone") {
+      const digits = value.replace(/\D/g, "");
+      if (!digits) return "Mobile Number is mandatory.";
+      if (!PHONE_REGEX.test(digits)) {
+        return "Please enter a valid 10-digit Indian mobile number.";
+      }
+      return "";
+    }
+    if (name === "city") {
+      return trimmed ? "" : "City / Town is mandatory.";
+    }
+    return "";
+  };
+
+  const clearFieldError = (name: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
 
   const handleDirectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
 
+    const errors: Record<string, string> = {
+      shopName: validateField("shopName", shopName),
+      email: validateField("email", email),
+      phone: validateField("phone", phone),
+      city: validateField("city", city),
+    };
+    const filteredErrors = Object.fromEntries(
+      Object.entries(errors).filter(([, msg]) => msg)
+    );
+
+    if (Object.keys(filteredErrors).length > 0) {
+      setFieldErrors(filteredErrors);
+      setSubmitError("Please fix the highlighted fields above.");
+      return;
+    }
+
     const trimmedEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
-      setSubmitError("Please enter a valid email address.");
-      return;
-    }
-
     const phoneDigits = phone.replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
-      setSubmitError("Please enter a valid 10-digit Indian mobile number.");
-      return;
-    }
 
+    setFieldErrors({});
     setIsSubmitting(true);
 
     try {
@@ -73,6 +127,7 @@ export default function CartDrawer() {
 
       clearCart();
       setSubmittedOrderId(order.id);
+      setToastOrderId(order.id);
       setShopName("");
       setEmail("");
       setPhone("");
@@ -87,7 +142,36 @@ export default function CartDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <>
+      {/* Order Success Toast Notification */}
+      {toastOrderId && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 right-4 left-4 sm:left-auto z-[70] max-w-sm bg-emerald-600 text-white rounded-2xl shadow-xl border border-emerald-500 px-4 py-3 flex items-center gap-3"
+        >
+          <CheckCircle2 className="w-5 h-5 shrink-0 text-white" />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-extrabold uppercase tracking-wider">
+              Order Placed Successfully
+            </p>
+            <p className="text-xs text-emerald-50 truncate">
+              Ref: <strong>{toastOrderId}</strong> — sent to dispatch desk.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToastOrderId(null)}
+            className="p-1 rounded-lg hover:bg-emerald-700/60 shrink-0"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {isCartOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity"
@@ -247,51 +331,128 @@ export default function CartDrawer() {
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   Your Shop Details *
                 </p>
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  form="direct-order-form"
-                  placeholder="Shop / Firm Name *"
-                  value={shopName}
-                  onChange={(e) => setShopName(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:border-brand-red"
-                />
-                <input
-                  type="email"
-                  required
-                  maxLength={120}
-                  form="direct-order-form"
-                  placeholder="Email ID *"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:border-brand-red"
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    required
-                    maxLength={10}
-                    pattern="[6-9][0-9]{9}"
-                    form="direct-order-form"
-                    placeholder="10-digit Mobile *"
-                    value={phone}
-                    onChange={(e) =>
-                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                    }
-                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:border-brand-red"
-                  />
+
+                <div>
                   <input
                     type="text"
-                    required
-                    maxLength={60}
+                    maxLength={100}
                     form="direct-order-form"
-                    placeholder="City / Town *"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:border-brand-red"
+                    placeholder="Shop / Firm Name *"
+                    value={shopName}
+                    onChange={(e) => {
+                      setShopName(e.target.value);
+                      clearFieldError("shopName");
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        shopName: validateField("shopName", shopName),
+                      }))
+                    }
+                    className={`w-full px-3 py-2.5 text-sm rounded-lg border focus:outline-none transition-colors ${
+                      fieldErrors.shopName
+                        ? "border-brand-red bg-red-50/40 focus:border-brand-red"
+                        : "border-zinc-200 focus:border-brand-red"
+                    }`}
                   />
+                  {fieldErrors.shopName && (
+                    <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                      {fieldErrors.shopName}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <input
+                    type="email"
+                    maxLength={120}
+                    form="direct-order-form"
+                    placeholder="Email ID * (e.g. shop@gmail.com)"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      clearFieldError("email");
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        email: validateField("email", email),
+                      }))
+                    }
+                    className={`w-full px-3 py-2.5 text-sm rounded-lg border focus:outline-none transition-colors ${
+                      fieldErrors.email
+                        ? "border-brand-red bg-red-50/40 focus:border-brand-red"
+                        : "border-zinc-200 focus:border-brand-red"
+                    }`}
+                  />
+                  {fieldErrors.email && (
+                    <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                      {fieldErrors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      form="direct-order-form"
+                      placeholder="10-digit Mobile *"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
+                        clearFieldError("phone");
+                      }}
+                      onBlur={() =>
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          phone: validateField("phone", phone),
+                        }))
+                      }
+                      className={`w-full px-3 py-2.5 text-sm rounded-lg border focus:outline-none transition-colors ${
+                        fieldErrors.phone
+                          ? "border-brand-red bg-red-50/40 focus:border-brand-red"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
+                    />
+                    {fieldErrors.phone && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      form="direct-order-form"
+                      placeholder="City / Town *"
+                      value={city}
+                      onChange={(e) => {
+                        setCity(e.target.value);
+                        clearFieldError("city");
+                      }}
+                      onBlur={() =>
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          city: validateField("city", city),
+                        }))
+                      }
+                      className={`w-full px-3 py-2.5 text-sm rounded-lg border focus:outline-none transition-colors ${
+                        fieldErrors.city
+                          ? "border-brand-red bg-red-50/40 focus:border-brand-red"
+                          : "border-zinc-200 focus:border-brand-red"
+                      }`}
+                    />
+                    {fieldErrors.city && (
+                      <p className="mt-1 text-[11px] font-semibold text-brand-red">
+                        {fieldErrors.city}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </>
@@ -302,6 +463,7 @@ export default function CartDrawer() {
         {cart.length > 0 && !submittedOrderId && (
           <form
             id="direct-order-form"
+            noValidate
             onSubmit={handleDirectSubmit}
             className="border-t border-zinc-200 bg-zinc-50 px-4 sm:px-6 py-4 space-y-3"
           >
@@ -339,6 +501,8 @@ export default function CartDrawer() {
           </form>
         )}
       </aside>
-    </div>
+        </div>
+      )}
+    </>
   );
 }
