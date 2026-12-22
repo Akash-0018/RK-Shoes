@@ -10,6 +10,7 @@ import {
 } from "@/types/catalog";
 import { parseSizeList } from "@/lib/sizes";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
+import { removeBackgroundToPng } from "@/lib/removeBg";
 import { updateProduct } from "@/services/adminService";
 
 const BRANDS: BrandName[] = ["Walkaroo", "VKC", "Paragon"];
@@ -58,6 +59,8 @@ export default function AdminEditProductModal({
     product.colors[0] || "Standard"
   );
   const [uploading, setUploading] = useState(false);
+  const [autoCutout, setAutoCutout] = useState(true);
+  const [uploadStatus, setUploadStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -115,7 +118,15 @@ export default function AdminEditProductModal({
     setErrorMsg("");
     try {
       const uploadedUrls: string[] = [];
-      for (const file of files) {
+      for (let i = 0; i < files.length; i++) {
+        let file = files[i];
+        const prefix = files.length > 1 ? `[${i + 1}/${files.length}] ` : "";
+        if (autoCutout) {
+          file = await removeBackgroundToPng(file, (msg) =>
+            setUploadStatus(`${prefix}${msg}`)
+          );
+        }
+        setUploadStatus(`${prefix}Uploading to Cloudinary...`);
         const url = await uploadImageToCloudinary(file);
         uploadedUrls.push(url);
       }
@@ -124,6 +135,7 @@ export default function AdminEditProductModal({
       setErrorMsg(err instanceof Error ? err.message : "Image upload failed.");
     } finally {
       setUploading(false);
+      setUploadStatus("");
       e.target.value = "";
     }
   };
@@ -379,7 +391,7 @@ export default function AdminEditProductModal({
                       ) : (
                         <Upload className="w-3.5 h-3.5" />
                       )}
-                      {uploading ? "Uploading..." : "Add Image"}
+                      {uploading ? (uploadStatus || "Processing...") : "Add Image"}
                       <input
                         type="file"
                         accept="image/*"
@@ -392,11 +404,29 @@ export default function AdminEditProductModal({
                   )}
                 </div>
 
+                {images.length < 4 && (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoCutout}
+                      onChange={(e) => setAutoCutout(e.target.checked)}
+                      className="w-3.5 h-3.5 accent-brand-red rounded"
+                    />
+                    <span>Auto-remove background (transparent PNG cutout)</span>
+                  </label>
+                )}
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {images.map((url, idx) => (
                     <div
                       key={`${url}-${idx}`}
-                      className="relative rounded-xl border border-zinc-200 bg-zinc-50 p-2 aspect-square flex items-center justify-center overflow-hidden"
+                      style={{
+                        backgroundColor: "#FFFFFF",
+                        backgroundImage: "url('/images/bg-card.svg')",
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                      }}
+                      className="relative rounded-xl border border-zinc-200 p-2 aspect-square flex items-center justify-center overflow-hidden"
                     >
                       <img
                         src={url}

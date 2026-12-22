@@ -68,6 +68,16 @@ const SCHEMA_STATEMENTS = [
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
+  `CREATE TABLE IF NOT EXISTS monthly_order_reports (
+    id SERIAL PRIMARY KEY,
+    report_month VARCHAR(7) UNIQUE NOT NULL,
+    label VARCHAR(40) NOT NULL,
+    order_count INTEGER NOT NULL DEFAULT 0,
+    total_pairs INTEGER NOT NULL DEFAULT 0,
+    pdf_base64 TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_monthly_reports_month ON monthly_order_reports (report_month DESC)`,
 ];
 
 export async function GET(req: NextRequest) {

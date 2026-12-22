@@ -14,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
+import { removeBackgroundToPng } from "@/lib/removeBg";
 import { bulkUpsertProducts, createProduct } from "@/services/adminService";
 import {
   BrandName,
@@ -90,6 +91,8 @@ export default function AdminProductUpload({
   const [description, setDescription] = useState("");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [autoCutout, setAutoCutout] = useState(true);
+  const [uploadStatus, setUploadStatus] = useState("");
 
   // Bulk Upload State
   const [parsedPreview, setParsedPreview] = useState<Omit<Product, "id">[]>(
@@ -114,7 +117,20 @@ export default function AdminProductUpload({
     setErrorMsg("");
     setIsUploadingImages(true);
     try {
-      const urls = await Promise.all(filesToUpload.map(uploadImageToCloudinary));
+      const urls: string[] = [];
+      for (let i = 0; i < filesToUpload.length; i++) {
+        let file = filesToUpload[i];
+        const prefix =
+          filesToUpload.length > 1 ? `[${i + 1}/${filesToUpload.length}] ` : "";
+        if (autoCutout) {
+          file = await removeBackgroundToPng(file, (msg) =>
+            setUploadStatus(`${prefix}${msg}`)
+          );
+        }
+        setUploadStatus(`${prefix}Uploading to Cloudinary...`);
+        const url = await uploadImageToCloudinary(file);
+        urls.push(url);
+      }
       setUploadedImages((prev) => [...prev, ...urls].slice(0, 4));
     } catch (err) {
       setErrorMsg(
@@ -124,6 +140,7 @@ export default function AdminProductUpload({
       );
     } finally {
       setIsUploadingImages(false);
+      setUploadStatus("");
       e.target.value = "";
     }
   };
@@ -480,7 +497,7 @@ export default function AdminProductUpload({
                 {isUploadingImages ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 text-brand-red animate-spin" />
-                    Uploading to Cloudinary...
+                    {uploadStatus || "Processing..."}
                   </>
                 ) : (
                   <>
@@ -498,6 +515,18 @@ export default function AdminProductUpload({
                 />
               </label>
             </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoCutout}
+                onChange={(e) => setAutoCutout(e.target.checked)}
+                className="w-3.5 h-3.5 accent-brand-red rounded"
+              />
+              <span>
+                Auto-remove background (transparent PNG cutout)
+              </span>
+            </label>
 
             {uploadedImages.length > 0 && (
               <div className="flex flex-wrap gap-2">
