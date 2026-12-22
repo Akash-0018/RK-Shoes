@@ -220,7 +220,12 @@ export default function CatalogSection({
               <button
                 key={brand}
                 type="button"
-                onClick={() => onBrandChange(brand)}
+                onClick={() => {
+                  setSearchQuery("");
+                  setDebouncedQuery("");
+                  setPage(1);
+                  onBrandChange(brand);
+                }}
                 className={`px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-colors ${
                   active
                     ? "bg-brand-red text-white shadow-sm"

@@ -13,6 +13,7 @@ import {
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
   const [formData, setFormData] = useState({
     shopName: "",
     ownerName: "",
@@ -25,6 +26,27 @@ export default function ContactPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError("");
+
+    const phoneDigits = formData.phone.replace(/\D/g, "");
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setFormError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    const cleanGstin = formData.gstin.trim().toUpperCase();
+    if (
+      cleanGstin &&
+      !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(
+        cleanGstin
+      )
+    ) {
+      setFormError(
+        "Please enter a valid 15-character GSTIN (e.g. 22AAAAA0000A1Z5) or leave it blank."
+      );
+      return;
+    }
+
     setSubmitted(true);
   };
 
@@ -107,6 +129,7 @@ export default function ContactPage() {
                     <input
                       type="text"
                       required
+                      maxLength={100}
                       value={formData.shopName}
                       onChange={(e) =>
                         setFormData({ ...formData, shopName: e.target.value })
@@ -122,6 +145,7 @@ export default function ContactPage() {
                     <input
                       type="text"
                       required
+                      maxLength={80}
                       value={formData.ownerName}
                       onChange={(e) =>
                         setFormData({ ...formData, ownerName: e.target.value })
@@ -139,12 +163,18 @@ export default function ContactPage() {
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
                       required
+                      maxLength={10}
+                      pattern="[6-9][0-9]{9}"
                       value={formData.phone}
                       onChange={(e) =>
-                        setFormData({ ...formData, phone: e.target.value })
+                        setFormData({
+                          ...formData,
+                          phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                        })
                       }
-                      placeholder="+91 98765 43210"
+                      placeholder="10-digit mobile number"
                       className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
                     />
                   </div>
@@ -155,11 +185,12 @@ export default function ContactPage() {
                     <input
                       type="text"
                       required
+                      maxLength={60}
                       value={formData.city}
                       onChange={(e) =>
                         setFormData({ ...formData, city: e.target.value })
                       }
-                      placeholder="e.g. Coimbatore / Madurai"
+                      placeholder="e.g. Nellore / Ongole"
                       className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
                     />
                   </div>
@@ -172,9 +203,16 @@ export default function ContactPage() {
                     </label>
                     <input
                       type="text"
+                      maxLength={15}
                       value={formData.gstin}
                       onChange={(e) =>
-                        setFormData({ ...formData, gstin: e.target.value })
+                        setFormData({
+                          ...formData,
+                          gstin: e.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9]/g, "")
+                            .slice(0, 15),
+                        })
                       }
                       placeholder="22AAAAA0000A1Z5"
                       className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red uppercase"
@@ -208,6 +246,7 @@ export default function ContactPage() {
                   </label>
                   <textarea
                     rows={4}
+                    maxLength={500}
                     value={formData.message}
                     onChange={(e) =>
                       setFormData({ ...formData, message: e.target.value })
@@ -216,6 +255,12 @@ export default function ContactPage() {
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
                   />
                 </div>
+
+                {formError && (
+                  <p className="text-xs font-semibold text-brand-red bg-brand-red-light border border-red-200 px-3 py-2 rounded-xl">
+                    {formError}
+                  </p>
+                )}
 
                 <button
                   type="submit"

@@ -38,6 +38,19 @@ export default function CartDrawer() {
   const handleDirectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
+
+    const trimmedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      setSubmitError("Please enter a valid email address.");
+      return;
+    }
+
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setSubmitError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -51,10 +64,10 @@ export default function CartDrawer() {
       }));
 
       const order = await submitOrder({
-        shopName,
-        email,
-        phone,
-        city,
+        shopName: shopName.trim(),
+        email: trimmedEmail,
+        phone: phoneDigits,
+        city: city.trim(),
         items,
       });
 
@@ -237,6 +250,7 @@ export default function CartDrawer() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   form="direct-order-form"
                   placeholder="Shop / Firm Name *"
                   value={shopName}
@@ -246,6 +260,7 @@ export default function CartDrawer() {
                 <input
                   type="email"
                   required
+                  maxLength={120}
                   form="direct-order-form"
                   placeholder="Email ID *"
                   value={email}
@@ -255,16 +270,22 @@ export default function CartDrawer() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="tel"
+                    inputMode="numeric"
                     required
+                    maxLength={10}
+                    pattern="[6-9][0-9]{9}"
                     form="direct-order-form"
-                    placeholder="Mobile Number *"
+                    placeholder="10-digit Mobile *"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) =>
+                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                    }
                     className="w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:border-brand-red"
                   />
                   <input
                     type="text"
                     required
+                    maxLength={60}
                     form="direct-order-form"
                     placeholder="City / Town *"
                     value={city}
