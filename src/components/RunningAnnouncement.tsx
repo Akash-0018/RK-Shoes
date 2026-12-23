@@ -41,7 +41,7 @@ export default function RunningAnnouncement() {
     <div
       role="status"
       aria-live="polite"
-      className="relative lg:fixed lg:left-0 lg:right-0 lg:bottom-0 z-30 lg:z-40 bg-brand-ink text-white border-b-2 lg:border-b-0 lg:border-t-2 border-brand-red shadow-sm lg:shadow-[0_-4px_16px_rgba(0,0,0,0.18)]"
+      className="fixed left-0 right-0 bottom-0 z-40 bg-brand-ink text-white border-t-2 border-brand-red shadow-[0_-4px_16px_rgba(0,0,0,0.18)]"
     >
       <div className="flex items-center overflow-hidden h-8 sm:h-9">
         {/* Static Left Badge */}

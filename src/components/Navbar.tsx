@@ -133,7 +133,7 @@ export default function Navbar() {
       {/* Mobile & Tablet Floating Bottom Glass Dock (< 1024px, Boothum-style) */}
       <nav
         aria-label="Mobile and tablet bottom navigation"
-        className="fixed bottom-3 left-1/2 z-40 flex w-[calc(100%-1rem)] max-w-md -translate-x-1/2 items-center justify-between gap-0.5 sm:gap-1 rounded-full border border-red-400/40 bg-brand-red/95 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-white shadow-xl shadow-black/20 backdrop-blur-xl lg:hidden"
+        className="fixed bottom-10 left-1/2 z-40 flex w-[calc(100%-1rem)] max-w-md -translate-x-1/2 items-center justify-between gap-0.5 sm:gap-1 rounded-full border border-red-400/40 bg-brand-red/95 px-1.5 sm:px-2.5 py-1.5 sm:py-2 text-white shadow-xl shadow-black/20 backdrop-blur-xl lg:hidden"
       >
         {NAV_LINKS.map((link) => {
           const active = pathname === link.href;
