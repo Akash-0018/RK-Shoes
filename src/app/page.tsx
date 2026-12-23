@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Layers, ShoppingCart } from "lucide-react";
 import CatalogSection from "@/components/CatalogSection";
+import CelebrationBanner from "@/components/CelebrationBanner";
 import { BrandName } from "@/types/catalog";
 
 export default function HomePage() {
@@ -10,6 +11,9 @@ export default function HomePage() {
 
   return (
     <div>
+      {/* Admin-Uploaded Celebration Poster Banner (Auto-hides when none exist) */}
+      <CelebrationBanner />
+
       {/* Main Live Catalog — Opens Directly on All Screen Sizes */}
       <CatalogSection
         selectedBrand={selectedBrand}

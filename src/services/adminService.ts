@@ -1,8 +1,10 @@
 import {
+  CelebrationPoster,
   MonthlyOrderReport,
   Order,
   OrderStatus,
   Product,
+  SiteAnnouncement,
   StockStatus,
 } from "@/types/catalog";
 
@@ -11,6 +13,7 @@ export interface CreateProductInput {
   name: string;
   brand: Product["brand"];
   category: Product["category"];
+  tags?: Product["category"][];
   mrp?: number;
   packSize?: number;
   sizeRange: string;
@@ -156,5 +159,66 @@ export async function updateAdminOrderStatus(
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) {
     throw new Error(data.error || "Failed to update order status.");
+  }
+}
+
+export async function fetchSiteData(): Promise<{
+  announcement: SiteAnnouncement;
+  posters: CelebrationPoster[];
+}> {
+  const res = await fetch("/api/site", { cache: "no-store" });
+  const data = (await res.json().catch(() => ({}))) as {
+    announcement?: SiteAnnouncement;
+    posters?: CelebrationPoster[];
+  };
+  return {
+    announcement: data.announcement || { text: "", enabled: false },
+    posters: Array.isArray(data.posters) ? data.posters : [],
+  };
+}
+
+export async function saveAnnouncement(
+  input: SiteAnnouncement
+): Promise<SiteAnnouncement> {
+  const res = await fetch("/api/admin/announcement", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    announcement?: SiteAnnouncement;
+    error?: string;
+  };
+  if (!res.ok || !data.announcement) {
+    throw new Error(data.error || "Failed to save announcement.");
+  }
+  return data.announcement;
+}
+
+export async function createCelebrationPoster(input: {
+  imageUrl: string;
+  publicId: string;
+  title?: string;
+}): Promise<CelebrationPoster> {
+  const res = await fetch("/api/admin/posters", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    poster?: CelebrationPoster;
+    error?: string;
+  };
+  if (!res.ok || !data.poster) {
+    throw new Error(data.error || "Failed to save celebration poster.");
+  }
+  return data.poster;
+}
+
+export async function deleteCelebrationPoster(id: number): Promise<void> {
+  const res = await fetch(`/api/admin/posters/${id}`, { method: "DELETE" });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || "Failed to delete poster.");
   }
 }

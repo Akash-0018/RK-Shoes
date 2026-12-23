@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS products (
   name TEXT NOT NULL,
   brand VARCHAR(32) NOT NULL,
   category VARCHAR(64) NOT NULL,
+  tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   mrp INTEGER,
   pack_size INTEGER NOT NULL DEFAULT 1,
   size_range VARCHAR(32) NOT NULL DEFAULT '6 - 10',
@@ -77,3 +78,18 @@ CREATE TABLE IF NOT EXISTS monthly_order_reports (
 );
 
 CREATE INDEX IF NOT EXISTS idx_monthly_reports_month ON monthly_order_reports (report_month DESC);
+
+CREATE TABLE IF NOT EXISTS site_settings (
+  key VARCHAR(64) PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT '',
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS celebration_posters (
+  id SERIAL PRIMARY KEY,
+  image_url TEXT NOT NULL,
+  public_id TEXT NOT NULL,
+  title VARCHAR(160) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

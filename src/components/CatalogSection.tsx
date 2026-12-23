@@ -25,15 +25,22 @@ import ProductImageCarousel from "./ProductImageCarousel";
 import InlineProductOrder from "./InlineProductOrder";
 import BrandLoader from "./BrandLoader";
 
-const BRANDS: ("All" | BrandName)[] = ["All", "Walkaroo", "VKC", "Paragon"];
+const BRANDS: ("All" | BrandName)[] = [
+  "All",
+  "Walkaroo",
+  "VKC",
+  "Paragon",
+  "Others",
+];
 
 const CATEGORIES: ("All" | CategoryName)[] = [
   "All",
-  "Men's Sandals",
-  "Women's Comfort",
-  "EVA Clogs & Slides",
-  "Sports & Casual",
-  "Daily Hawaii",
+  "Mens",
+  "Womens",
+  "EVA",
+  "Shoes",
+  "Hawaii",
+  "Boys",
 ];
 
 const STATUS_BADGE: Record<

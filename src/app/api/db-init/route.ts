@@ -57,6 +57,7 @@ const SCHEMA_STATEMENTS = [
   )`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS mrp INTEGER`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_matrix JSONB NOT NULL DEFAULT '{}'::jsonb`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`,
   `ALTER TABLE orders ALTER COLUMN total_cartons SET DEFAULT 0`,
   `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS size_quantities JSONB NOT NULL DEFAULT '{}'::jsonb`,
   `ALTER TABLE order_items ALTER COLUMN cartons SET DEFAULT 0`,
@@ -78,6 +79,19 @@ const SCHEMA_STATEMENTS = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   `CREATE INDEX IF NOT EXISTS idx_monthly_reports_month ON monthly_order_reports (report_month DESC)`,
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    key VARCHAR(64) PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT '',
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS celebration_posters (
+    id SERIAL PRIMARY KEY,
+    image_url TEXT NOT NULL,
+    public_id TEXT NOT NULL,
+    title VARCHAR(160) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
 ];
 
 export async function GET(req: NextRequest) {

@@ -13,13 +13,14 @@ import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { removeBackgroundToPng } from "@/lib/removeBg";
 import { updateProduct } from "@/services/adminService";
 
-const BRANDS: BrandName[] = ["Walkaroo", "VKC", "Paragon"];
+const BRANDS: BrandName[] = ["Walkaroo", "VKC", "Paragon", "Others"];
 const CATEGORIES: CategoryName[] = [
-  "Men's Sandals",
-  "Women's Comfort",
-  "EVA Clogs & Slides",
-  "Sports & Casual",
-  "Daily Hawaii",
+  "Mens",
+  "Womens",
+  "EVA",
+  "Shoes",
+  "Hawaii",
+  "Boys",
 ];
 const STATUSES: { value: StockStatus; label: string }[] = [
   { value: "AVAILABLE", label: "Available" },
@@ -44,6 +45,9 @@ export default function AdminEditProductModal({
   const [name, setName] = useState(product.name);
   const [brand, setBrand] = useState<BrandName>(product.brand);
   const [category, setCategory] = useState<CategoryName>(product.category);
+  const [selectedTags, setSelectedTags] = useState<CategoryName[]>(
+    product.tags && product.tags.length > 0 ? product.tags : [product.category]
+  );
   const [mrp, setMrp] = useState(product.mrp ? String(product.mrp) : "");
   const [sizeRange, setSizeRange] = useState(product.sizeRange);
   const [colorsInput, setColorsInput] = useState(product.colors.join(", "));
@@ -155,6 +159,7 @@ export default function AdminEditProductModal({
         name: name.trim(),
         brand,
         category,
+        tags: selectedTags.length > 0 ? selectedTags : [category],
         mrp: Number.isFinite(mrpNum) && mrpNum > 0 ? Math.round(mrpNum) : undefined,
         sizeRange: sizeRange.trim() || "6 - 10",
         colors: parsedColors,
@@ -326,6 +331,40 @@ export default function AdminEditProductModal({
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-xs font-bold text-brand-ink">
+                  Category Tags (select one or more)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map((tag) => {
+                    const active = selectedTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTags((prev) => {
+                            const next = prev.includes(tag)
+                              ? prev.filter((t) => t !== tag)
+                              : [...prev, tag];
+                            const safe = next.length > 0 ? next : [tag];
+                            if (!safe.includes(category)) setCategory(safe[0]);
+                            return safe;
+                          });
+                        }}
+                        className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                          active
+                            ? "bg-brand-red text-white border-brand-red"
+                            : "bg-white text-zinc-600 border-zinc-200 hover:border-brand-red"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
