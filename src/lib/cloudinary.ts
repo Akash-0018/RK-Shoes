@@ -19,7 +19,9 @@ export function optimizeCloudinaryUrl(url: string): string {
  * Uploads an image File directly from the browser to Cloudinary using
  * a short-lived signature from /api/upload/sign (bypasses Vercel 4.5 MB limit).
  */
-export async function uploadImageToCloudinary(file: File): Promise<string> {
+export async function uploadImageWithPublicId(
+  file: File
+): Promise<{ url: string; publicId: string }> {
   const signRes = await fetch("/api/upload/sign", { method: "POST" });
   if (!signRes.ok) {
     const err = await signRes.json().catch(() => ({}));
@@ -49,6 +51,17 @@ export async function uploadImageToCloudinary(file: File): Promise<string> {
     throw new Error(err.error?.message || "Cloudinary image upload failed");
   }
 
-  const data = (await uploadRes.json()) as { secure_url: string };
-  return optimizeCloudinaryUrl(data.secure_url);
+  const data = (await uploadRes.json()) as {
+    secure_url: string;
+    public_id: string;
+  };
+  return {
+    url: optimizeCloudinaryUrl(data.secure_url),
+    publicId: data.public_id,
+  };
+}
+
+export async function uploadImageToCloudinary(file: File): Promise<string> {
+  const { url } = await uploadImageWithPublicId(file);
+  return url;
 }

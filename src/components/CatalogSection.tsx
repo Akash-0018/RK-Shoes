@@ -25,15 +25,22 @@ import ProductImageCarousel from "./ProductImageCarousel";
 import InlineProductOrder from "./InlineProductOrder";
 import BrandLoader from "./BrandLoader";
 
-const BRANDS: ("All" | BrandName)[] = ["All", "Walkaroo", "VKC", "Paragon"];
+const BRANDS: ("All" | BrandName)[] = [
+  "All",
+  "Walkaroo",
+  "VKC",
+  "Paragon",
+  "Others",
+];
 
 const CATEGORIES: ("All" | CategoryName)[] = [
   "All",
-  "Men's Sandals",
-  "Women's Comfort",
-  "EVA Clogs & Slides",
-  "Sports & Casual",
-  "Daily Hawaii",
+  "Mens",
+  "Womens",
+  "EVA",
+  "Shoes",
+  "Hawaii",
+  "Boys",
 ];
 
 const STATUS_BADGE: Record<
@@ -165,7 +172,7 @@ export default function CatalogSection({
   return (
     <section
       id="catalog"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-10 sm:py-14"
+      className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-10 sm:py-14"
     >
       {/* Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">

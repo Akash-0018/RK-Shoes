@@ -4,6 +4,7 @@ import { StoreProvider } from "@/context/StoreContext";
 import Navbar from "@/components/Navbar";
 import CartDrawer from "@/components/CartDrawer";
 import Footer from "@/components/Footer";
+import RunningAnnouncement from "@/components/RunningAnnouncement";
 
 export const metadata: Metadata = {
   title: "RK Shoes | Partner Stock & Order Portal — Walkaroo, VKC & Paragon",
@@ -36,8 +37,9 @@ export default function RootLayout({
       >
         <StoreProvider>
           <Navbar />
-          <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+          <main className="flex-1 pb-28 lg:pb-10">{children}</main>
           <Footer />
+          <RunningAnnouncement />
           <CartDrawer />
         </StoreProvider>
       </body>

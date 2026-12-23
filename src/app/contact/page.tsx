@@ -93,7 +93,7 @@ export default function ContactPage() {
     <div className="bg-white">
       {/* Header */}
       <section className="bg-brand-red-light/50 border-b border-zinc-200 py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <span className="inline-block text-xs font-bold uppercase tracking-widest text-brand-red">
             Partner Support &amp; Dispatch Desk
           </span>
@@ -108,7 +108,7 @@ export default function ContactPage() {
       </section>
 
       {/* Main Content */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Form Column */}
         <div className="lg:col-span-7">
           <div className="p-6 sm:p-8 rounded-2xl border border-zinc-200 bg-white shadow-sm">

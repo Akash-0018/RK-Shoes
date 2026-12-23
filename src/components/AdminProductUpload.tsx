@@ -23,13 +23,14 @@ import {
   StockStatus,
 } from "@/types/catalog";
 
-const BRAND_OPTIONS: BrandName[] = ["Walkaroo", "VKC", "Paragon"];
+const BRAND_OPTIONS: BrandName[] = ["Walkaroo", "VKC", "Paragon", "Others"];
 const CATEGORY_OPTIONS: CategoryName[] = [
-  "Men's Sandals",
-  "Women's Comfort",
-  "EVA Clogs & Slides",
-  "Sports & Casual",
-  "Daily Hawaii",
+  "Mens",
+  "Womens",
+  "EVA",
+  "Shoes",
+  "Hawaii",
+  "Boys",
 ];
 
 function readFileAsDataURL(file: File): Promise<string> {
@@ -45,18 +46,20 @@ function normalizeBrand(val: unknown): BrandName {
   const s = String(val || "").trim().toLowerCase();
   if (s.includes("vkc")) return "VKC";
   if (s.includes("paragon")) return "Paragon";
-  return "Walkaroo";
+  if (s.includes("walkaroo")) return "Walkaroo";
+  return "Others";
 }
 
 function normalizeCategory(val: unknown): CategoryName {
   const s = String(val || "").trim().toLowerCase();
-  if (s.includes("women") || s.includes("ladies")) return "Women's Comfort";
+  if (s.includes("boy") || s.includes("kid")) return "Boys";
+  if (s.includes("women") || s.includes("ladies")) return "Womens";
   if (s.includes("clog") || s.includes("eva") || s.includes("slide"))
-    return "EVA Clogs & Slides";
+    return "EVA";
   if (s.includes("sport") || s.includes("casual") || s.includes("shoe"))
-    return "Sports & Casual";
-  if (s.includes("hawaii") || s.includes("flip")) return "Daily Hawaii";
-  return "Men's Sandals";
+    return "Shoes";
+  if (s.includes("hawaii") || s.includes("flip")) return "Hawaii";
+  return "Mens";
 }
 
 function normalizeStatus(val: unknown): StockStatus {
@@ -83,7 +86,8 @@ export default function AdminProductUpload({
   const [brand, setBrand] = useState<BrandName>("Walkaroo");
   const [sku, setSku] = useState("");
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<CategoryName>("Men's Sandals");
+  const [category, setCategory] = useState<CategoryName>("Mens");
+  const [selectedTags, setSelectedTags] = useState<CategoryName[]>(["Mens"]);
   const [mrp, setMrp] = useState("");
   const [sizeRange, setSizeRange] = useState("6 - 10");
   const [colorsInput, setColorsInput] = useState("Black / Red");
@@ -167,6 +171,7 @@ export default function AdminProductUpload({
         name: name.trim(),
         brand,
         category,
+        tags: selectedTags.length > 0 ? selectedTags : [category],
         mrp: mrp ? Number(mrp) : undefined,
         packSize: 1,
         sizeRange: sizeRange.trim() || "6 - 10",
@@ -242,12 +247,25 @@ export default function AdminProductUpload({
             .map((c) => c.trim())
             .filter(Boolean);
 
+          const normalizedCat = normalizeCategory(r.category || r.Category);
+          const rawTagsStr = String(r.tags || r.Tags || "").trim();
+          const parsedTags: CategoryName[] = rawTagsStr
+            ? [
+                ...new Set(
+                  rawTagsStr
+                    .split(/[|,]/)
+                    .map((t) => normalizeCategory(t))
+                ),
+              ]
+            : [normalizedCat];
+
           const mrpVal = Number(r.mrp || r.MRP || 0);
           return {
             sku: String(r.sku || r.SKU || `SKU-${idx + 1}`).trim().toUpperCase(),
             name: String(r.name || r.Name || "Footwear Item").trim(),
             brand: normalizeBrand(r.brand || r.Brand),
-            category: normalizeCategory(r.category || r.Category),
+            category: normalizedCat,
+            tags: parsedTags,
             mrp: Number.isFinite(mrpVal) && mrpVal > 0 ? Math.round(mrpVal) : undefined,
             packSize: 1,
             sizeRange: String(r.sizeRange || r.SizeRange || "6 - 10").trim(),
@@ -405,6 +423,40 @@ export default function AdminProductUpload({
                 <option value="LOW_STOCK">Low Stock</option>
                 <option value="OUT_OF_STOCK">Out of Stock</option>
               </select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-brand-ink">
+              Category Tags (select one or more)
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORY_OPTIONS.map((tag) => {
+                const active = selectedTags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTags((prev) => {
+                        const next = prev.includes(tag)
+                          ? prev.filter((t) => t !== tag)
+                          : [...prev, tag];
+                        const safe = next.length > 0 ? next : [tag];
+                        if (!safe.includes(category)) setCategory(safe[0]);
+                        return safe;
+                      });
+                    }}
+                    className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                      active
+                        ? "bg-brand-red text-white border-brand-red"
+                        : "bg-white text-zinc-600 border-zinc-200 hover:border-brand-red"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

@@ -17,6 +17,7 @@ import {
   Trash2,
   FileText,
   Download,
+  Megaphone,
 } from "lucide-react";
 import {
   BrandName,
@@ -35,6 +36,7 @@ import {
 } from "@/services/adminService";
 import AdminProductUpload from "@/components/AdminProductUpload";
 import AdminEditProductModal from "@/components/AdminEditProductModal";
+import AdminSiteSettings from "@/components/AdminSiteSettings";
 import BrandLoader from "@/components/BrandLoader";
 
 const STOCK_OPTIONS: { value: StockStatus; label: string }[] = [
@@ -81,7 +83,7 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"stock" | "orders">("stock");
+  const [activeTab, setActiveTab] = useState<"stock" | "orders" | "site">("stock");
   const [searchQuery, setSearchQuery] = useState("");
   const [brandFilter, setBrandFilter] = useState<"All" | BrandName>("All");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -317,7 +319,7 @@ export default function AdminPage() {
 
   return (
     <div className="bg-zinc-50 min-h-[80vh] py-6 sm:py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Admin Top Header */}
         <div className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -399,6 +401,18 @@ export default function AdminPage() {
             <ClipboardList className="w-4 h-4" />
             Customer Orders ({orders.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("site")}
+            className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === "site"
+                ? "border-brand-red text-brand-red"
+                : "border-transparent text-zinc-600 hover:text-brand-ink"
+            }`}
+          >
+            <Megaphone className="w-4 h-4" />
+            Site &amp; Banners
+          </button>
         </div>
 
         {/* Tab 1: Stock Availability & Product Upload */}
@@ -426,7 +440,7 @@ export default function AdminPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {(["All", "Walkaroo", "VKC", "Paragon"] as const).map((b) => (
+                {(["All", "Walkaroo", "VKC", "Paragon", "Others"] as const).map((b) => (
                   <button
                     key={b}
                     type="button"
@@ -708,6 +722,9 @@ export default function AdminPage() {
             )}
           </div>
         )}
+
+        {/* Tab 3: Site Announcement & Celebration Posters */}
+        {activeTab === "site" && <AdminSiteSettings />}
       </div>
 
       {editingProduct && (
