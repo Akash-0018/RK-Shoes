@@ -27,6 +27,8 @@ CREATE INDEX IF NOT EXISTS idx_products_category ON products (category);
 CREATE INDEX IF NOT EXISTS idx_products_status ON products (status);
 CREATE INDEX IF NOT EXISTS idx_products_created_at ON products (created_at DESC);
 
+CREATE SEQUENCE IF NOT EXISTS order_seq START WITH 1 INCREMENT BY 1;
+
 CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,
   order_code VARCHAR(32) UNIQUE NOT NULL,

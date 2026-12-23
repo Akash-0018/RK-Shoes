@@ -9,6 +9,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  KeyRound,
 } from "lucide-react";
 import { uploadImageWithPublicId } from "@/lib/cloudinary";
 import {
@@ -29,6 +30,10 @@ export default function AdminSiteSettings() {
   const [savingMsg, setSavingMsg] = useState(false);
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPass, setChangingPass] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
@@ -73,7 +78,7 @@ export default function AdminSiteSettings() {
     setSuccess("");
     setError("");
     try {
-      const { url, publicId } = await uploadImageWithPublicId(file);
+      const { url, publicId } = await uploadImageWithPublicId(file, "banners");
       const created = await createCelebrationPoster({
         imageUrl: url,
         publicId,
@@ -81,6 +86,7 @@ export default function AdminSiteSettings() {
       });
       setPosters((prev) => [created, ...prev]);
       setPosterTitle("");
+      window.dispatchEvent(new Event("rk-site-updated"));
       setSuccess("Celebration poster uploaded and displayed at the top of the site.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload poster.");
@@ -102,11 +108,52 @@ export default function AdminSiteSettings() {
     try {
       await deleteCelebrationPoster(poster.id);
       setPosters((prev) => prev.filter((p) => p.id !== poster.id));
+      window.dispatchEvent(new Event("rk-site-updated"));
       setSuccess("Poster deleted permanently from Neon DB and Cloudinary.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete poster.");
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccess("");
+    setError("");
+
+    if (newPassword.length < 8) {
+      setError("New password must be at least 8 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("New password and confirm password do not match.");
+      return;
+    }
+
+    setChangingPass(true);
+    try {
+      const res = await fetch("/api/admin/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || "Failed to update password.");
+        return;
+      }
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setSuccess(data.message || "Admin password updated successfully.");
+    } catch {
+      setError("Unable to change password right now.");
+    } finally {
+      setChangingPass(false);
     }
   };
 
@@ -286,6 +333,70 @@ export default function AdminSiteSettings() {
           </div>
         )}
       </div>
+
+      {/* 3. Change Admin Password (Hashed in Neon DB) */}
+      <form
+        onSubmit={handleChangePassword}
+        className="bg-white rounded-2xl border border-zinc-200 p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-brand-red-light text-brand-red flex items-center justify-center shrink-0">
+            <KeyRound className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-extrabold text-brand-ink">
+              Change Admin Password
+            </h2>
+            <p className="text-xs text-zinc-500">
+              Stored securely as a salted scrypt hash in Neon PostgreSQL.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="password"
+            required
+            value={oldPassword}
+            onChange={(e) => setOldPassword(e.target.value)}
+            placeholder="Current Password"
+            className="px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+          />
+          <input
+            type="password"
+            required
+            minLength={8}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="New Password (min 8 chars)"
+            className="px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+          />
+          <input
+            type="password"
+            required
+            minLength={8}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Confirm New Password"
+            className="px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:border-brand-red"
+          />
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={changingPass}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-ink hover:bg-black disabled:opacity-60 text-white text-xs font-bold shadow-sm"
+          >
+            {changingPass ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <KeyRound className="w-3.5 h-3.5" />
+            )}
+            {changingPass ? "Updating..." : "Update Password"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

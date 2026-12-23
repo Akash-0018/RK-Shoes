@@ -111,8 +111,6 @@ export async function PATCH(
     values.push(productId);
 
     const sql = getSql();
-    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_matrix JSONB NOT NULL DEFAULT '{}'::jsonb`;
-    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`;
     const query = `
       UPDATE products
       SET ${updates.join(", ")}

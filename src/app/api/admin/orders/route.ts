@@ -105,7 +105,6 @@ export async function GET() {
   try {
     const sql = getSql();
 
-    // Ensure archive table exists (safe idempotent check)
     await sql`
       CREATE TABLE IF NOT EXISTS monthly_order_reports (
         id SERIAL PRIMARY KEY,

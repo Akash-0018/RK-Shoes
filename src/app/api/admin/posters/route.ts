@@ -23,15 +23,6 @@ export async function POST(req: NextRequest) {
     }
 
     const sql = getSql();
-    await sql`
-      CREATE TABLE IF NOT EXISTS celebration_posters (
-        id SERIAL PRIMARY KEY,
-        image_url TEXT NOT NULL,
-        public_id TEXT NOT NULL,
-        title VARCHAR(160) NOT NULL DEFAULT '',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
 
     const rows = (await sql`
       INSERT INTO celebration_posters (image_url, public_id, title)

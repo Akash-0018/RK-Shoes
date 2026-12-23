@@ -89,7 +89,7 @@ export async function deleteProduct(id: string): Promise<void> {
 export async function bulkUpsertProducts(
   products: CreateProductInput[]
 ): Promise<{ upsertedCount: number; skipped: string[] }> {
-  const BATCH_SIZE = 100;
+  const BATCH_SIZE = 25;
   let totalUpserted = 0;
   const allSkipped: string[] = [];
 

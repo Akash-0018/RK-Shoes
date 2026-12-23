@@ -2,24 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { fetchSiteData } from "@/services/adminService";
-import { CelebrationPoster } from "@/types/catalog";
+import { useSiteData } from "@/context/SiteDataContext";
 
 export default function CelebrationBanner() {
-  const [posters, setPosters] = useState<CelebrationPoster[]>([]);
+  const { posters } = useSiteData();
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    fetchSiteData()
-      .then((data) => {
-        if (active) setPosters(data.posters);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (posters.length <= 1) return;

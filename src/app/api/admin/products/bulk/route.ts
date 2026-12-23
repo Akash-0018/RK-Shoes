@@ -33,8 +33,6 @@ export async function POST(req: NextRequest) {
     }
 
     const sql = getSql();
-    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS mrp INTEGER`;
-    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`;
 
     let upsertedCount = 0;
     const skipped: string[] = [];

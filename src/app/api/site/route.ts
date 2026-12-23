@@ -8,24 +8,6 @@ export async function GET() {
   try {
     const sql = getSql();
 
-    await sql`
-      CREATE TABLE IF NOT EXISTS site_settings (
-        key VARCHAR(64) PRIMARY KEY,
-        value TEXT NOT NULL DEFAULT '',
-        enabled BOOLEAN NOT NULL DEFAULT FALSE,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
-    await sql`
-      CREATE TABLE IF NOT EXISTS celebration_posters (
-        id SERIAL PRIMARY KEY,
-        image_url TEXT NOT NULL,
-        public_id TEXT NOT NULL,
-        title VARCHAR(160) NOT NULL DEFAULT '',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
-
     const settingRows = (await sql`
       SELECT value, enabled
       FROM site_settings

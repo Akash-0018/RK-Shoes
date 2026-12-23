@@ -10,14 +10,6 @@ export async function PUT(req: NextRequest) {
     const enabled = Boolean(body.enabled);
 
     const sql = getSql();
-    await sql`
-      CREATE TABLE IF NOT EXISTS site_settings (
-        key VARCHAR(64) PRIMARY KEY,
-        value TEXT NOT NULL DEFAULT '',
-        enabled BOOLEAN NOT NULL DEFAULT FALSE,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
 
     await sql`
       INSERT INTO site_settings (key, value, enabled, updated_at)

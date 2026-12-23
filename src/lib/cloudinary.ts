@@ -20,9 +20,14 @@ export function optimizeCloudinaryUrl(url: string): string {
  * a short-lived signature from /api/upload/sign (bypasses Vercel 4.5 MB limit).
  */
 export async function uploadImageWithPublicId(
-  file: File
+  file: File,
+  folderType: "products" | "banners" = "products"
 ): Promise<{ url: string; publicId: string }> {
-  const signRes = await fetch("/api/upload/sign", { method: "POST" });
+  const signRes = await fetch("/api/upload/sign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ folder: folderType }),
+  });
   if (!signRes.ok) {
     const err = await signRes.json().catch(() => ({}));
     throw new Error(err.error || "Failed to get Cloudinary upload signature");

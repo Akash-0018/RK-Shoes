@@ -332,6 +332,13 @@ export default function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <a
+              href="/api/admin/products/export"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download Excel Backup
+            </a>
             <button
               type="button"
               onClick={handleLogout}

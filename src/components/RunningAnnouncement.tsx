@@ -1,35 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import React from "react";
 import { Megaphone } from "lucide-react";
-import { fetchSiteData } from "@/services/adminService";
-import { SiteAnnouncement } from "@/types/catalog";
+import { useSiteData } from "@/context/SiteDataContext";
 
 export default function RunningAnnouncement() {
-  const pathname = usePathname();
-  const [announcement, setAnnouncement] = useState<SiteAnnouncement>({
-    text: "",
-    enabled: false,
-  });
-
-  const loadAnnouncement = useCallback(() => {
-    fetchSiteData()
-      .then((data) => {
-        setAnnouncement(data.announcement);
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    loadAnnouncement();
-  }, [pathname, loadAnnouncement]);
-
-  useEffect(() => {
-    const onUpdated = () => loadAnnouncement();
-    window.addEventListener("rk-site-updated", onUpdated);
-    return () => window.removeEventListener("rk-site-updated", onUpdated);
-  }, [loadAnnouncement]);
+  const { announcement } = useSiteData();
 
   if (!announcement.enabled || !announcement.text.trim()) {
     return null;
