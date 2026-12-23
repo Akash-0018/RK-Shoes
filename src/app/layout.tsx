@@ -37,9 +37,9 @@ export default function RootLayout({
       >
         <StoreProvider>
           <Navbar />
-          <main className="flex-1 pb-28 lg:pb-10">{children}</main>
-          <Footer />
           <RunningAnnouncement />
+          <main className="flex-1 pb-24 lg:pb-10">{children}</main>
+          <Footer />
           <CartDrawer />
         </StoreProvider>
       </body>
