@@ -34,7 +34,7 @@ export default function CelebrationBanner() {
   const activePoster = posters[index % posters.length];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+    <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
       <div className="relative rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-50 shadow-sm group">
         <img
           src={activePoster.imageUrl}

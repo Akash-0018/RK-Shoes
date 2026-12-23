@@ -21,7 +21,7 @@ export default function Navbar() {
     <>
       {/* Mobile & Tablet Top Sticky Red Bar (< 1024px) */}
       <header className="sticky top-0 z-40 w-full bg-brand-red text-white shadow-md lg:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 group min-w-0">
             <div className="bg-white rounded-full p-1.5 shadow-sm shrink-0 overflow-hidden">
               <img
@@ -58,7 +58,7 @@ export default function Navbar() {
 
       {/* Desktop / System View: Design 1 — Seamless Two-Tone Floating Bar (>= 1024px) */}
       <header className="hidden lg:block sticky top-3 z-40 w-full px-6">
-        <div className="max-w-7xl mx-auto rounded-full bg-brand-red shadow-xl shadow-brand-red/20 border border-red-400/30 flex items-center justify-between overflow-hidden p-1.5">
+        <div className="max-w-[1600px] mx-auto rounded-full bg-brand-red shadow-xl shadow-brand-red/20 border border-red-400/30 flex items-center justify-between overflow-hidden p-1.5">
           {/* Left: Circular Logo + White Wordmark on Red Bar */}
           <Link
             href="/"
